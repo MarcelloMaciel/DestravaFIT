@@ -1,0 +1,55 @@
+name: Build iOS (Capacitor)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'capacitor.config.ts'
+      - 'package.json'
+
+jobs:
+  build-ios-simulator:
+    name: Build iOS Simulator (macOS)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Validar tipagem, lint e testes
+        run: |
+          npm run typecheck
+          npm run lint
+          npm test
+
+      - name: Build de produção web (PWA + assets estáticos)
+        run: npm run build
+
+      - name: Adicionar / sincronizar plataforma iOS (Capacitor)
+        run: |
+          if [ ! -d "ios" ]; then
+            npx cap add ios
+          fi
+          npx cap sync ios
+
+      - name: Compilar projeto Xcode (Simulator debug check)
+        run: |
+          cd ios/App
+          xcodebuild \
+            -project App.xcodeproj \
+            -scheme App \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            CODE_SIGNING_ALLOWED=NO \
+            build

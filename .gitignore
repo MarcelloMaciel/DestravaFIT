@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+dist-ssr/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Logs & caches
+*.log
+npm-debug.log*
+.vite/
+coverage/
+
+# Native builds (Capacitor)
+ios/App/Pods/
+ios/App/build/
+ios/DerivedData/
+android/
+
+# OS files
+.DS_Store
+Thumbs.db

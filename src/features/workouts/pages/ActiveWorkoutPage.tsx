@@ -1,0 +1,236 @@
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  RotateCcw,
+  Sun,
+  Trophy,
+} from 'lucide-react';
+import { SEED_EXERCISES_BY_ID } from '@/data/seedExercises';
+import type { Exercise } from '@/domain/models/exercise';
+import { ExecutionGuide } from '@/features/exercises/components/ExecutionGuide';
+import { ExercisePlayer } from '@/features/exercises/components/ExercisePlayer';
+import { ActiveExerciseRow } from '@/features/workouts/components/ActiveExerciseRow';
+import { RestTimerBar } from '@/features/workouts/components/RestTimerBar';
+import { useWorkoutStore } from '@/features/workouts/store/useWorkoutStore';
+import { BottomSheet } from '@/shared/components/BottomSheet';
+import { Button } from '@/shared/components/Button';
+import {
+  releaseScreenWakeLock,
+  requestScreenWakeLock,
+} from '@/shared/platform/nativeBridge';
+import { unlockAudioContext } from '@/shared/utils/audioBeep';
+
+export function ActiveWorkoutPage() {
+  const { workoutId } = useParams<{ workoutId: string }>();
+  const navigate = useNavigate();
+
+  const getWorkoutById = useWorkoutStore((s) => s.getWorkoutById);
+  const activeSession = useWorkoutStore((s) => s.activeSession);
+  const startSession = useWorkoutStore((s) => s.startSession);
+  const toggleCompletedItem = useWorkoutStore((s) => s.toggleCompletedItem);
+  const resetSessionChecklist = useWorkoutStore((s) => s.resetSessionChecklist);
+  const finishSession = useWorkoutStore((s) => s.finishSession);
+  const startRestTimer = useWorkoutStore((s) => s.startRestTimer);
+
+  const [expandedExercise, setExpandedExercise] = useState<Exercise | null>(null);
+  const [keepAwake, setKeepAwake] = useState(false);
+
+  const workout = workoutId ? getWorkoutById(workoutId) : undefined;
+
+  useEffect(() => {
+    if (workout) {
+      startSession(workout);
+    }
+  }, [workout, startSession]);
+
+  // Libera Wake Lock automaticamente ao sair da tela de treino
+  useEffect(() => {
+    return () => {
+      void releaseScreenWakeLock();
+    };
+  }, []);
+
+  if (!workout) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-12 text-center safe-top">
+        <h1 className="text-xl font-bold text-[var(--text-primary)]">
+          Ficha não encontrada
+        </h1>
+        <Link to="/treinos" className="mt-4 inline-block">
+          <Button variant="primary">Voltar para Meus Treinos</Button>
+        </Link>
+      </div>
+    );
+  }
+
+  const completedIds = activeSession?.completedItemIds ?? [];
+  const totalCount = workout.items.length;
+  const completedCount = workout.items.filter((i) => completedIds.includes(i.id)).length;
+  const progressPct = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+  const allDone = totalCount > 0 && completedCount === totalCount;
+
+  const handleToggleWakeLock = async () => {
+    if (keepAwake) {
+      await releaseScreenWakeLock();
+      setKeepAwake(false);
+    } else {
+      const ok = await requestScreenWakeLock();
+      setKeepAwake(ok);
+    }
+  };
+
+  const handleFinish = () => {
+    void releaseScreenWakeLock();
+    finishSession();
+    navigate('/treinos');
+  };
+
+  return (
+    <div className="mx-auto max-w-xl px-4 pt-2 pb-[calc(14.5rem+env(safe-area-inset-bottom,0px))] safe-top">
+      {/* Cabeçalho + Barra de Progresso */}
+      <header className="mb-4 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="Voltar para Meus Treinos"
+              onClick={() => navigate('/treinos')}
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </Button>
+            <div className="min-w-0">
+              <p className="text-[11px] font-extrabold uppercase tracking-wide text-[var(--accent)]">
+                Modo Treino
+              </p>
+              <h1 className="truncate text-lg font-extrabold text-[var(--text-primary)]">
+                {workout.name}
+              </h1>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1">
+            <Button
+              variant={keepAwake ? 'primary' : 'ghost'}
+              size="icon"
+              aria-pressed={keepAwake}
+              aria-label="Manter tela acesa durante o treino"
+              onClick={() => void handleToggleWakeLock()}
+              title="Manter tela acesa"
+            >
+              <Sun className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Reiniciar checklist"
+              onClick={resetSessionChecklist}
+              title="Reiniciar checklist"
+            >
+              <RotateCcw className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+
+        {/* Barra de progresso do treino */}
+        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
+          <div className="mb-1.5 flex items-center justify-between text-xs font-bold">
+            <span className="text-[var(--text-secondary)]">
+              {completedCount} de {totalCount} exercícios concluídos
+            </span>
+            <span className="text-[var(--accent)]">{progressPct}%</span>
+          </div>
+          <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-surface-muted)]">
+            <div
+              className="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
+        </div>
+      </header>
+
+      {/* Banner de conclusão 100% */}
+      {allDone && (
+        <div className="mb-4 rounded-2xl border border-emerald-500/50 bg-emerald-500/15 p-4 text-center">
+          <Trophy className="mx-auto h-8 w-8 text-emerald-600 dark:text-emerald-400" />
+          <h2 className="mt-2 text-base font-extrabold text-[var(--text-primary)]">
+            Treino concluído! Excelente trabalho!
+          </h2>
+          <p className="mt-1 text-xs text-[var(--text-secondary)]">
+            Cada treino completado com boa postura constrói confiança e resultado.
+          </p>
+          <Button
+            variant="primary"
+            size="md"
+            haptic
+            onClick={handleFinish}
+            className="mt-3 w-full"
+          >
+            <CheckCircle2 className="h-4 w-4" />
+            Finalizar e voltar para fichas
+          </Button>
+        </div>
+      )}
+
+      {/* Checklist Ativo */}
+      <section aria-label="Checklist de exercícios" className="space-y-3">
+        {workout.items.map((item, idx) => {
+          const ex = SEED_EXERCISES_BY_ID[item.exerciseId];
+          if (!ex) return null;
+          const isCompleted = completedIds.includes(item.id);
+          return (
+            <ActiveExerciseRow
+              key={item.id}
+              item={item}
+              exercise={ex}
+              index={idx}
+              completed={isCompleted}
+              onToggleComplete={() => {
+                const newlyDone = toggleCompletedItem(item.id);
+                if (newlyDone) {
+                  unlockAudioContext();
+                }
+              }}
+              onExpandExecution={() => setExpandedExercise(ex)}
+              onStartRest={(sec) => {
+                unlockAudioContext();
+                startRestTimer(sec);
+              }}
+            />
+          );
+        })}
+      </section>
+
+      {/* Botão discreto para encerrar treino a qualquer momento */}
+      {!allDone && (
+        <div className="mt-5 text-center">
+          <Button variant="outline" size="md" onClick={handleFinish} className="w-full">
+            Encerrar sessão de treino
+          </Button>
+        </div>
+      )}
+
+      {/* Cronômetro de Descanso Dockado (acima da barra inferior) */}
+      <div className="fixed inset-x-0 bottom-[calc(4.4rem+env(safe-area-inset-bottom,0px))] z-30 mx-auto max-w-xl px-3">
+        <RestTimerBar />
+      </div>
+
+      {/* Bottom Sheet de Execução Completa em 1 toque (Player iOS + Guia 5s) */}
+      <BottomSheet
+        open={expandedExercise !== null}
+        onClose={() => setExpandedExercise(null)}
+        title={expandedExercise?.name ?? ''}
+        subtitle={expandedExercise?.primaryMuscle}
+      >
+        {expandedExercise && (
+          <div className="space-y-4">
+            <ExercisePlayer exercise={expandedExercise} compact />
+            <ExecutionGuide exercise={expandedExercise} />
+          </div>
+        )}
+      </BottomSheet>
+    </div>
+  );
+}

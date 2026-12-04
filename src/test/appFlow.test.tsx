@@ -1,0 +1,68 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { AppRoutes } from '@/app/App';
+import { ThemeProvider } from '@/app/providers/ThemeProvider';
+
+function renderAt(initialRoute = '/') {
+  return render(
+    <ThemeProvider>
+      <MemoryRouter initialEntries={[initialRoute]}>
+        <AppRoutes />
+      </MemoryRouter>
+    </ThemeProvider>,
+  );
+}
+
+describe('Fluxo ponta a ponta do aplicativo', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it('exibe aviso educativo no 1º acesso, permite busca por nome popular e abre página de execução', () => {
+    renderAt('/');
+
+    // 1. Aviso de segurança no primeiro acesso
+    expect(screen.getByText(/Aviso educativo e de segurança/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Entendi, começar a treinar/i }));
+    expect(screen.queryByText(/Aviso educativo e de segurança/i)).not.toBeInTheDocument();
+
+    // 2. Busca por nome popular na Home
+    const searchInput = screen.getByRole('searchbox');
+    fireEvent.change(searchInput, { target: { value: 'puxada frente' } });
+    const cardLink = screen.getByRole('link', { name: /Puxada Frontal na Polia/i });
+    expect(cardLink).toBeInTheDocument();
+
+    // 3. Navegação para página de execução e guia de 5 segundos
+    fireEvent.click(cardLink);
+    expect(screen.getByRole('heading', { name: /Puxada Frontal na Polia/i })).toBeInTheDocument();
+    expect(screen.getByText(/1\. Posição Inicial/i)).toBeInTheDocument();
+    expect(screen.getByText(/2\. Movimento/i)).toBeInTheDocument();
+    expect(screen.getByText(/3\. Erros Comuns/i)).toBeInTheDocument();
+    expect(screen.getByText(/4\. Respiração/i)).toBeInTheDocument();
+  });
+
+  it('inicia treino pronto no Modo Treino, marca checkbox, expande execução e ativa cronômetro', () => {
+    window.localStorage.setItem('blindao.safety_accepted.v1', 'true');
+    renderAt('/treinos');
+
+    const startButtons = screen.getAllByRole('button', { name: /Treinar agora/i });
+    fireEvent.click(startButtons[0]);
+
+    // Estamos no Modo Treino (Adaptação Full Body)
+    expect(screen.getByText(/0 de 6 exercícios concluídos/i)).toBeInTheDocument();
+
+    const checkboxes = screen.getAllByRole('checkbox');
+    fireEvent.click(checkboxes[0]);
+    expect(screen.getByText(/1 de 6 exercícios concluídos/i)).toBeInTheDocument();
+
+    // Expande execução completa em 1 toque
+    const expandButtons = screen.getAllByRole('button', { name: /Ver execução completa/i });
+    fireEvent.click(expandButtons[0]);
+    expect(screen.getByText(/1\. Posição Inicial/i)).toBeInTheDocument();
+
+    // Ativa preset 90s do cronômetro
+    fireEvent.click(screen.getByRole('button', { name: '90s' }));
+    expect(screen.getByTestId('rest-timer-display')).toHaveTextContent('01:30');
+  });
+});
