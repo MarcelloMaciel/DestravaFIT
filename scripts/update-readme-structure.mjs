@@ -271,7 +271,10 @@ function main() {
     throw new Error('README.md não encontrado na raiz do projeto.');
   }
 
-  const original = fs.readFileSync(README_PATH, 'utf8');
+  const rawOriginal = fs.readFileSync(README_PATH, 'utf8');
+  const eol = rawOriginal.includes('\r\n') ? '\r\n' : '\n';
+  const original = rawOriginal.replace(/\r\n/g, '\n');
+
   let updated = replaceBlock(original, 'AUTO-METRICS', generateMetricsSection());
   updated = replaceBlock(updated, 'AUTO-STRUCTURE', generateStructureSection());
 
@@ -287,7 +290,8 @@ function main() {
   }
 
   if (original !== updated) {
-    fs.writeFileSync(README_PATH, updated, 'utf8');
+    const outContent = eol === '\r\n' ? updated.replace(/\n/g, '\r\n') : updated;
+    fs.writeFileSync(README_PATH, outContent, 'utf8');
     console.log('README.md atualizado automaticamente com a estrutura e métricas atuais.');
   } else {
     console.log('README.md já está sincronizado com a estrutura atual.');
