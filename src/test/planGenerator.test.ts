@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { SEED_EXERCISES } from '@/data/seedExercises';
+import { SEED_EXERCISES, SEED_EXERCISES_BY_ID } from '@/data/seedExercises';
 import { NEW_30_EXERCISES } from '@/data/seedExercisesNew30';
 import { findExerciseSubstitutes } from '@/features/exercises/utils/substitutes';
 import {
+  analyzeScheduleRecovery,
   generatePersonalizedPlan,
   PLAN_GOAL_META,
+  regenerateSinglePlanDay,
   type PlanGoal,
 } from '@/features/planner/planGenerator';
 import { useWorkoutStore } from '@/features/workouts/store/useWorkoutStore';
@@ -191,5 +193,156 @@ describe('Catálogo expandido (90 exercícios), Plano Personalizado e Substituto
     expect(useWorkoutStore.getState().exerciseWeights[exId]).toBe('16 kg');
     expect(useWorkoutStore.getState().favoriteExerciseIds).toContain(exId);
     expect(useWorkoutStore.getState().workoutHistory).toHaveLength(1);
+  });
+
+  it('gera divisões exatas conforme a frequência semanal (2x Full Body, 3x Média, 4x Específica e 5x Completa) sem grupos incompatíveis', () => {
+    // 2 dias: Full Body Dia 1 e Dia 2 sem repetir o mesmo exercício
+    const plan2d = generatePersonalizedPlan(
+      {
+        goal: 'condicionamento',
+        level: 'iniciante',
+        daysPerWeek: 2,
+        equipmentAccess: 'academia_completa',
+        sessionMinutes: 60,
+        jointProtection: 'nenhuma',
+      },
+      SEED_EXERCISES,
+    );
+    expect(plan2d.workouts).toHaveLength(2);
+    const day1Ids = new Set(plan2d.workouts[0].items.map((i) => i.exerciseId));
+    const day2Ids = new Set(plan2d.workouts[1].items.map((i) => i.exerciseId));
+    const repeatedAcrossDays = [...day1Ids].filter((id) => day2Ids.has(id));
+    expect(repeatedAcrossDays).toHaveLength(0);
+
+    // 3 dias: Superiores, Inferiores e Misto + Core
+    const plan3d = generatePersonalizedPlan(
+      {
+        goal: 'manutencao',
+        level: 'intermediario',
+        daysPerWeek: 3,
+        equipmentAccess: 'academia_completa',
+        sessionMinutes: 60,
+        jointProtection: 'nenhuma',
+      },
+      SEED_EXERCISES,
+    );
+    expect(plan3d.workouts).toHaveLength(3);
+    expect(plan3d.workouts[0].name).toMatch(/Superiores/i);
+    expect(plan3d.workouts[1].name).toMatch(/Inferiores/i);
+    expect(plan3d.workouts[2].name).toMatch(/Misto/i);
+    for (const item of plan3d.workouts[0].items) {
+      expect(SEED_EXERCISES_BY_ID[item.exerciseId].category).not.toBe('LEGS');
+    }
+    for (const item of plan3d.workouts[1].items) {
+      expect(SEED_EXERCISES_BY_ID[item.exerciseId].category).toBe('LEGS');
+    }
+
+    // 4 dias: Seg Peito+Tríceps, Ter Costas+Bíceps, Qui Pernas, Sex Ombros+Core
+    const plan4d = generatePersonalizedPlan(
+      {
+        goal: 'hipertrofia',
+        level: 'intermediario',
+        daysPerWeek: 4,
+        equipmentAccess: 'academia_completa',
+        sessionMinutes: 60,
+        jointProtection: 'nenhuma',
+      },
+      SEED_EXERCISES,
+    );
+    expect(plan4d.weeklySchedule[0].workoutIndex).toBe(0); // Seg
+    expect(plan4d.weeklySchedule[1].workoutIndex).toBe(1); // Ter
+    expect(plan4d.weeklySchedule[2].workoutIndex).toBeNull(); // Qua descanso
+    expect(plan4d.weeklySchedule[3].workoutIndex).toBe(2); // Qui
+    expect(plan4d.weeklySchedule[4].workoutIndex).toBe(3); // Sex
+
+    for (const item of plan4d.workouts[0].items) {
+      expect(SEED_EXERCISES_BY_ID[item.exerciseId].category).toBe('PUSH');
+    }
+    for (const item of plan4d.workouts[1].items) {
+      expect(SEED_EXERCISES_BY_ID[item.exerciseId].category).toBe('PULL');
+    }
+    for (const item of plan4d.workouts[2].items) {
+      expect(SEED_EXERCISES_BY_ID[item.exerciseId].category).toBe('LEGS');
+    }
+    for (const item of plan4d.workouts[3].items) {
+      const cat = SEED_EXERCISES_BY_ID[item.exerciseId].category;
+      expect(['PUSH', 'CORE']).toContain(cat);
+    }
+
+    // 5 dias: Peito/Tríceps, Costas/Bíceps, Pernas, Ombros/Trapézio, Complementar
+    const plan5d = generatePersonalizedPlan(
+      {
+        goal: 'forca',
+        level: 'avancado',
+        daysPerWeek: 5,
+        equipmentAccess: 'pesos_livres',
+        sessionMinutes: 75,
+        jointProtection: 'nenhuma',
+        priorityMuscles: ['peitoral', 'biceps'],
+      },
+      SEED_EXERCISES,
+    );
+    expect(plan5d.workouts).toHaveLength(5);
+    for (let d = 0; d < 5; d++) {
+      expect(plan5d.weeklySchedule[d].workoutIndex).toBe(d);
+    }
+    for (const wk of plan5d.workouts) {
+      for (const item of wk.items) {
+        const eq = SEED_EXERCISES_BY_ID[item.exerciseId].equipment;
+        expect(['barra', 'halteres', 'peso_corporal']).toContain(eq);
+      }
+    }
+  });
+
+  it('calibra sistema inteligente de cardio, duração (30-90 min), proteção articular e regeneração isolada de dia', () => {
+    const planLose = generatePersonalizedPlan(
+      {
+        goal: 'emagrecimento',
+        level: 'intermediario',
+        daysPerWeek: 3,
+        equipmentAccess: 'academia_completa',
+        sessionMinutes: 90,
+        jointProtection: 'joelhos',
+        cardioMode: 'moderado',
+      },
+      SEED_EXERCISES,
+    );
+    for (const wk of planLose.workouts) {
+      expect(wk.cardio?.enabled).toBe(true);
+      expect(wk.cardio?.durationMinutes).toBeGreaterThanOrEqual(15);
+      // Joelhos protegidos evitam corrida/escada no cardio
+      expect(['corrida', 'escada']).not.toContain(wk.cardio?.modality);
+      expect((wk.estimatedTotalMinutes ?? 0)).toBeGreaterThan(0);
+    }
+
+    const planNoCardio = generatePersonalizedPlan(
+      {
+        goal: 'hipertrofia',
+        level: 'avancado',
+        daysPerWeek: 4,
+        equipmentAccess: 'academia_completa',
+        sessionMinutes: 30,
+        jointProtection: 'nenhuma',
+        cardioMode: 'nenhum',
+      },
+      SEED_EXERCISES,
+    );
+    for (const wk of planNoCardio.workouts) {
+      expect(wk.cardio?.enabled).toBe(false);
+      expect(wk.estimatedCardioMinutes).toBe(0);
+      expect(wk.items.length).toBeLessThanOrEqual(5);
+    }
+
+    // Regenera somente o Dia 0 sem alterar Dia 1
+    const secondDayItemsBefore = planNoCardio.workouts[1].items.map((i) => i.exerciseId);
+    const updatedPlan = regenerateSinglePlanDay(planNoCardio, 0, SEED_EXERCISES);
+    expect(updatedPlan.workouts[1].items.map((i) => i.exerciseId)).toEqual(secondDayItemsBefore);
+
+    // Alerta de recuperação quando dois dias intensos de mesmo foco ficam seguidos
+    const brokenSchedule = updatedPlan.weeklySchedule.map((s) => ({ ...s }));
+    brokenSchedule[1] = { ...brokenSchedule[1], workoutIndex: 2, label: updatedPlan.workouts[2].name };
+    brokenSchedule[2] = { ...brokenSchedule[2], workoutIndex: 2, label: updatedPlan.workouts[2].name };
+    const warnings = analyzeScheduleRecovery(brokenSchedule, updatedPlan.workouts, SEED_EXERCISES_BY_ID);
+    expect(warnings.length).toBeGreaterThan(0);
   });
 });

@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AppRoutes } from '@/app/App';
 import { ThemeProvider } from '@/app/providers/ThemeProvider';
+import { useWorkoutStore } from '@/features/workouts/store/useWorkoutStore';
 
 function renderAt(initialRoute = '/') {
   return render(
@@ -17,6 +18,14 @@ function renderAt(initialRoute = '/') {
 describe('Fluxo ponta a ponta do aplicativo', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    useWorkoutStore.setState({
+      userWorkouts: [],
+      activeSession: null,
+      savedPlan: null,
+      favoriteExerciseIds: [],
+      exerciseWeights: {},
+      workoutHistory: [],
+    });
   });
 
   it('exibe aviso educativo no 1º acesso, permite busca por nome popular e abre página de execução', () => {
@@ -122,5 +131,62 @@ describe('Fluxo ponta a ponta do aplicativo', () => {
     expect(screen.getByText(/Séries recomendadas/i)).toBeInTheDocument();
     expect(screen.getByText(/4 séries/i)).toBeInTheDocument();
     expect(screen.getByText(/8-12/i)).toBeInTheDocument();
+  });
+
+  it('configura Meu Plano completo (5x, 75 min, pesos livres, cardio personalizado, prioridades), interage nos cards e registra histórico', () => {
+    window.localStorage.setItem('destravafit.safety_accepted.v1', 'true');
+    renderAt('/plano');
+
+    // Passo 1: Hipertrofia
+    fireEvent.click(screen.getByRole('button', { name: /Hipertrofia \(Ganho de Massa\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Próximo/i }));
+
+    // Passo 2: Intermediário + 5x Divisão Completa
+    fireEvent.click(screen.getByRole('button', { name: /Intermediário/i }));
+    fireEvent.click(screen.getByRole('button', { name: /5x/i }));
+    expect(screen.getByText(/Divisão Completa \(5 dias\)/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Próximo/i }));
+
+    // Passo 3: 75 min, Pesos Livres e Cardio Personalizado
+    fireEvent.click(screen.getByRole('button', { name: /75\s*min/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Pesos Livres \(Halteres e Barras\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Cardio personalizado/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Cardio de 30 min/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Escada/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Próximo/i }));
+
+    // Passo 4: Prioridades musculares e Gerar
+    fireEvent.click(screen.getByRole('button', { name: /^Peitoral$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Glúteos$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Gerar Meu Plano/i }));
+
+    // Prévia com 5 treinos e divisão esperada
+    expect(screen.getByText(/Plano Hipertrofia · 5x\/semana/i)).toBeInTheDocument();
+    expect(screen.getByText(/Treino A — Peito e Tríceps/i)).toBeInTheDocument();
+    expect(screen.getByText(/Treino C — Pernas Completas/i)).toBeInTheDocument();
+    expect(screen.getByText(/Treino D — Ombros e Trapézio/i)).toBeInTheDocument();
+
+    // Aplica plano
+    fireEvent.click(screen.getByRole('button', { name: /Aplicar plano em Meus Treinos/i }));
+    expect(screen.getByText(/Seu plano ativo/i)).toBeInTheDocument();
+
+    // O primeiro dia já inicia expandido — altera repetições e conclui sessão no histórico
+    const repsInputs = screen.getAllByLabelText(/Repetições realizadas em/i);
+    expect(repsInputs.length).toBeGreaterThan(0);
+    fireEvent.change(repsInputs[0], { target: { value: '12, 12, 10' } });
+    expect((repsInputs[0] as HTMLInputElement).value).toBe('12, 12, 10');
+
+    const finishButtons = screen.getAllByRole('button', { name: /Concluir sessão/i });
+    fireEvent.click(finishButtons[0]);
+    expect(
+      screen.getByRole('heading', { name: /Histórico de Treinos Concluídos/i }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText(/Treino A — Peito e Tríceps/i).length).toBeGreaterThan(1);
+
+    // Reorganizar dias na agenda semanal (troca Terça com Sábado)
+    fireEvent.click(screen.getByRole('button', { name: /Dia Terça-feira/i }));
+    expect(screen.getByText(/Movendo/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Dia Sábado/i }));
+    expect(screen.getByRole('button', { name: /Dia Sábado: Treino B/i })).toBeInTheDocument();
   });
 });

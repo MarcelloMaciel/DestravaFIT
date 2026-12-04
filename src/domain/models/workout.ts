@@ -1,6 +1,45 @@
 import { z } from 'zod';
 import { DIFFICULTIES } from './exercise';
 
+export const CARDIO_MODALITIES = [
+  'esteira',
+  'bicicleta',
+  'eliptico',
+  'escada',
+  'caminhada',
+  'corrida',
+] as const;
+export type CardioModality = (typeof CARDIO_MODALITIES)[number];
+
+export const CARDIO_INTENSITIES = ['leve', 'moderada', 'intensa'] as const;
+export type CardioIntensity = (typeof CARDIO_INTENSITIES)[number];
+
+export const CARDIO_MODALITY_META: Record<CardioModality, { label: string }> = {
+  esteira: { label: 'Esteira' },
+  bicicleta: { label: 'Bicicleta ergométrica' },
+  eliptico: { label: 'Elíptico' },
+  escada: { label: 'Escada' },
+  caminhada: { label: 'Caminhada' },
+  corrida: { label: 'Corrida' },
+};
+
+export const CARDIO_INTENSITY_META: Record<CardioIntensity, { label: string }> = {
+  leve: { label: 'Leve' },
+  moderada: { label: 'Moderada' },
+  intensa: { label: 'Intensa' },
+};
+
+export const CardioPrescriptionSchema = z.object({
+  enabled: z.boolean().default(false),
+  modality: z.enum(CARDIO_MODALITIES).default('caminhada'),
+  intensity: z.enum(CARDIO_INTENSITIES).default('moderada'),
+  durationMinutes: z.number().int().min(0).max(90).default(0),
+  timing: z.enum(['apos_musculacao', 'aquecimento', 'dia_alternado']).default('apos_musculacao'),
+  rationale: z.string().default(''),
+});
+
+export type CardioPrescription = z.infer<typeof CardioPrescriptionSchema>;
+
 export const WorkoutExerciseItemSchema = z.object({
   id: z.string().min(1),
   exerciseId: z.string().min(1),
@@ -21,11 +60,24 @@ export const WorkoutSchema = z.object({
   fromPlanId: z.string().optional(),
   targetLevel: z.enum(DIFFICULTIES).default('iniciante'),
   items: z.array(WorkoutExerciseItemSchema),
+  /** Metadados opcionais gerados pelo Plano Inteligente */
+  workedMuscles: z.array(z.string()).optional(),
+  cardio: CardioPrescriptionSchema.optional(),
+  estimatedStrengthMinutes: z.number().int().min(0).optional(),
+  estimatedCardioMinutes: z.number().int().min(0).optional(),
+  estimatedTotalMinutes: z.number().int().min(0).optional(),
+  dayRoleKey: z.string().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
 
 export type Workout = z.infer<typeof WorkoutSchema>;
+
+export interface PlanItemProgress {
+  completed: boolean;
+  completedSets: number;
+  actualReps: string;
+}
 
 export interface ActiveWorkoutSession {
   workoutId: string;

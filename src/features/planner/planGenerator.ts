@@ -2,38 +2,73 @@ import type {
   Difficulty,
   Equipment,
   Exercise,
+  ExerciseCategory,
   JointConcern,
   MuscleGroup,
+  SpecificMuscleId,
 } from '@/domain/models/exercise';
-import type { Workout, WorkoutExerciseItem } from '@/domain/models/workout';
+import {
+  CARDIO_INTENSITY_META,
+  CARDIO_MODALITY_META,
+  type CardioIntensity,
+  type CardioModality,
+  type CardioPrescription,
+  type PlanItemProgress,
+  type Workout,
+  type WorkoutExerciseItem,
+} from '@/domain/models/workout';
 
 export type PlanGoal =
-  | 'emagrecimento'
   | 'hipertrofia'
+  | 'emagrecimento'
   | 'forca'
+  | 'condicionamento'
+  | 'manutencao'
+  | 'saude_adaptacao'
   | 'gluteos_pernas'
-  | 'superiores_postura'
-  | 'saude_adaptacao';
+  | 'superiores_postura';
 
 export type EquipmentAccess =
   | 'academia_completa'
   | 'preferencia_maquinas'
+  | 'pesos_livres'
   | 'halteres_casa'
   | 'peso_corporal';
 
 export type JointProtection = 'nenhuma' | JointConcern;
+
+export type CardioMode = 'nenhum' | 'leve' | 'moderado' | 'intenso' | 'personalizado';
+
+export type PriorityMuscleKey =
+  | 'peitoral'
+  | 'costas'
+  | 'ombros'
+  | 'biceps'
+  | 'triceps'
+  | 'quadriceps'
+  | 'isquiotibiais'
+  | 'gluteos'
+  | 'panturrilhas'
+  | 'core';
 
 export interface UserPlanProfile {
   goal: PlanGoal;
   level: Difficulty;
   daysPerWeek: 2 | 3 | 4 | 5;
   equipmentAccess: EquipmentAccess;
-  sessionMinutes: 30 | 45 | 60;
+  sessionMinutes: 30 | 45 | 60 | 75 | 90;
   jointProtection: JointProtection;
+  /** Configuração opcional do sistema inteligente de cardio */
+  cardioMode?: CardioMode;
+  customCardioMinutes?: number;
+  preferredCardioModalities?: CardioModality[];
+  /** Músculos prioritários escolhidos pelo usuário */
+  priorityMuscles?: PriorityMuscleKey[];
 }
 
 export interface WeeklyScheduleSlot {
   dayLabel: string;
+  fullDayLabel?: string;
   workoutIndex: number | null; // null = Descanso / Caminhada leve
   label: string;
 }
@@ -43,34 +78,64 @@ export interface GeneratedPlan {
   title: string;
   summary: string;
   strategyNotes: string[];
+  recoveryWarnings?: string[];
   profile: UserPlanProfile;
   workouts: Workout[];
   weeklySchedule: WeeklyScheduleSlot[];
   estimatedMinutesPerSession: number;
+  planProgress?: Record<string, Record<string, PlanItemProgress>>;
   createdAt: string;
 }
+
+export const WEEKDAYS_FULL = [
+  { short: 'Seg', full: 'Segunda-feira' },
+  { short: 'Ter', full: 'Terça-feira' },
+  { short: 'Qua', full: 'Quarta-feira' },
+  { short: 'Qui', full: 'Quinta-feira' },
+  { short: 'Sex', full: 'Sexta-feira' },
+  { short: 'Sáb', full: 'Sábado' },
+  { short: 'Dom', full: 'Domingo' },
+] as const;
 
 export const PLAN_GOAL_META: Record<
   PlanGoal,
   { label: string; shortLabel: string; description: string; badge: string }
 > = {
+  hipertrofia: {
+    label: 'Hipertrofia (Ganho de Massa)',
+    shortLabel: 'Hipertrofia',
+    description: 'Volume equilibrado (8–12 reps) para desenvolver músculos com recuperação planejada.',
+    badge: 'Massa muscular',
+  },
+  emagrecimento: {
+    label: 'Emagrecimento',
+    shortLabel: 'Emagrecimento',
+    description: 'Combina musculação metabólica e cardio moderado (20–35 min) para alto gasto calórico.',
+    badge: 'Queima calórica',
+  },
+  forca: {
+    label: 'Ganho de Força',
+    shortLabel: 'Força',
+    description: 'Ênfase em compostos multiarticulares (5–8 reps), descansos longos e cardio leve.',
+    badge: 'Progressão',
+  },
+  condicionamento: {
+    label: 'Condicionamento Físico',
+    shortLabel: 'Condicionamento',
+    description: 'Resistência muscular e cardiovascular integrada (20–40 min de cardio ajustado).',
+    badge: 'Fôlego & Energia',
+  },
+  manutencao: {
+    label: 'Manutenção',
+    shortLabel: 'Manutenção',
+    description: 'Rotina sustentável para preservar massa magra, saúde articular e disposição.',
+    badge: 'Equilíbrio',
+  },
   saude_adaptacao: {
     label: 'Começar do Zero & Adaptação',
     shortLabel: 'Adaptação',
     description: 'Movimentos seguros e didáticos para criar hábito e aprender postura sem sustos.',
     badge: 'Ideal 1ª vez',
-  },
-  emagrecimento: {
-    label: 'Emagrecimento & Condicionamento',
-    shortLabel: 'Emagrecimento',
-    description: 'Treinos dinâmicos com grandes grupos musculares e descansos curtos para alto gasto.',
-    badge: 'Queima calórica',
-  },
-  hipertrofia: {
-    label: 'Hipertrofia (Ganho de Massa)',
-    shortLabel: 'Hipertrofia',
-    description: 'Volume equilibrado de 8–12 repetições para fortalecer e desenvolver os músculos.',
-    badge: 'Massa muscular',
   },
   gluteos_pernas: {
     label: 'Foco Glúteos & Pernas',
@@ -84,12 +149,6 @@ export const PLAN_GOAL_META: Record<
     description: 'Foco em peito, costas fortes, ombros saudáveis, braços definidos e alinhamento postural.',
     badge: 'Postura & Força',
   },
-  forca: {
-    label: 'Força & Base Estrutural',
-    shortLabel: 'Força',
-    description: 'Ênfase em exercícios multiarticulares com descansos maiores para evoluir cargas.',
-    badge: 'Progressão',
-  },
 };
 
 export const EQUIPMENT_ACCESS_META: Record<
@@ -97,12 +156,16 @@ export const EQUIPMENT_ACCESS_META: Record<
   { label: string; description: string }
 > = {
   academia_completa: {
-    label: 'Academia Completa',
-    description: 'Máquinas, halteres, barras e peso corporal.',
+    label: 'Ambos (Máquinas e Pesos Livres)',
+    description: 'Combina máquinas guiadas, halteres, barras e peso corporal.',
   },
   preferencia_maquinas: {
     label: 'Preferência por Máquinas',
-    description: 'Prioriza aparelhos guiados (ótimo para segurança inicial).',
+    description: 'Prioriza aparelhos guiados e polias (ótimo para controle e segurança).',
+  },
+  pesos_livres: {
+    label: 'Pesos Livres (Halteres e Barras)',
+    description: 'Foca em halteres, barras e peso corporal sem depender de máquinas.',
   },
   halteres_casa: {
     label: 'Halteres + Peso Corporal',
@@ -136,12 +199,161 @@ export const JOINT_PROTECTION_META: Record<
   },
 };
 
+export const CARDIO_MODE_META: Record<
+  CardioMode,
+  { label: string; description: string }
+> = {
+  nenhum: {
+    label: 'Não incluir cardio',
+    description: 'Foco 100% no treino de musculação.',
+  },
+  leve: {
+    label: 'Cardio leve',
+    description: 'Caminhada ou bike em ritmo confortável, preservando máxima recuperação.',
+  },
+  moderado: {
+    label: 'Cardio moderado',
+    description: 'Ritmo constante (zona aeróbica) ajustado ao seu objetivo e tempo.',
+  },
+  intenso: {
+    label: 'Cardio intenso',
+    description: 'Treino cardiovascular vigoroso ou intervalado para condicionamento e gasto.',
+  },
+  personalizado: {
+    label: 'Cardio personalizado',
+    description: 'Escolha você mesmo a duração média e as modalidades preferidas.',
+  },
+};
+
+export const PRIORITY_MUSCLE_META: Record<
+  PriorityMuscleKey,
+  { label: string; specificMuscles: SpecificMuscleId[] }
+> = {
+  peitoral: { label: 'Peitoral', specificMuscles: ['peitoral'] },
+  costas: { label: 'Costas', specificMuscles: ['latissimo_dorso', 'romboides', 'trapezio'] },
+  ombros: { label: 'Ombros', specificMuscles: ['deltoides', 'trapezio'] },
+  biceps: { label: 'Bíceps', specificMuscles: ['biceps', 'braquial_braquiorradial'] },
+  triceps: { label: 'Tríceps', specificMuscles: ['triceps'] },
+  quadriceps: { label: 'Quadríceps', specificMuscles: ['quadriceps'] },
+  isquiotibiais: { label: 'Posterior', specificMuscles: ['isquiotibiais'] },
+  gluteos: { label: 'Glúteos', specificMuscles: ['gluteos', 'adutores_abdutores'] },
+  panturrilhas: { label: 'Panturrilhas', specificMuscles: ['panturrilhas'] },
+  core: {
+    label: 'Core / Abdômen',
+    specificMuscles: ['reto_abdominal', 'obliquos', 'transverso_abdominal', 'eretor_espinha', 'multifidos'],
+  },
+};
+
+interface MuscleSlotSpec {
+  label: string;
+  specificMuscles: SpecificMuscleId[];
+  allowedCategories?: ExerciseCategory[];
+  allowedMuscleGroups?: MuscleGroup[];
+  priorityKey: PriorityMuscleKey;
+}
+
 interface DayBlueprint {
   code: string;
+  roleKey: string;
   name: string;
   focusDescription: string;
-  muscleSlots: MuscleGroup[];
+  workedMuscles: string[];
+  isLegHeavy: boolean;
+  slots: MuscleSlotSpec[];
 }
+
+const SLOTS = {
+  peito: {
+    label: 'Peito',
+    specificMuscles: ['peitoral'],
+    allowedCategories: ['PUSH'],
+    allowedMuscleGroups: ['peito'],
+    priorityKey: 'peitoral',
+  } as MuscleSlotSpec,
+  costas: {
+    label: 'Costas',
+    specificMuscles: ['latissimo_dorso', 'romboides'],
+    allowedCategories: ['PULL'],
+    allowedMuscleGroups: ['costas'],
+    priorityKey: 'costas',
+  } as MuscleSlotSpec,
+  trapezio: {
+    label: 'Trapézio',
+    specificMuscles: ['trapezio'],
+    allowedCategories: ['PULL'],
+    allowedMuscleGroups: ['ombros', 'costas'],
+    priorityKey: 'ombros',
+  } as MuscleSlotSpec,
+  ombros: {
+    label: 'Ombros',
+    specificMuscles: ['deltoides'],
+    allowedCategories: ['PUSH'],
+    allowedMuscleGroups: ['ombros'],
+    priorityKey: 'ombros',
+  } as MuscleSlotSpec,
+  biceps: {
+    label: 'Bíceps',
+    specificMuscles: ['biceps', 'braquial_braquiorradial'],
+    allowedCategories: ['PULL'],
+    allowedMuscleGroups: ['bracos'],
+    priorityKey: 'biceps',
+  } as MuscleSlotSpec,
+  triceps: {
+    label: 'Tríceps',
+    specificMuscles: ['triceps'],
+    allowedCategories: ['PUSH'],
+    allowedMuscleGroups: ['bracos'],
+    priorityKey: 'triceps',
+  } as MuscleSlotSpec,
+  quadriceps: {
+    label: 'Quadríceps',
+    specificMuscles: ['quadriceps'],
+    allowedCategories: ['LEGS'],
+    allowedMuscleGroups: ['pernas'],
+    priorityKey: 'quadriceps',
+  } as MuscleSlotSpec,
+  posterior: {
+    label: 'Posterior de Coxa',
+    specificMuscles: ['isquiotibiais'],
+    allowedCategories: ['LEGS'],
+    allowedMuscleGroups: ['pernas'],
+    priorityKey: 'isquiotibiais',
+  } as MuscleSlotSpec,
+  gluteos: {
+    label: 'Glúteos',
+    specificMuscles: ['gluteos'],
+    allowedCategories: ['LEGS'],
+    allowedMuscleGroups: ['pernas'],
+    priorityKey: 'gluteos',
+  } as MuscleSlotSpec,
+  adutoresAbdutores: {
+    label: 'Adutores e Abdutores',
+    specificMuscles: ['adutores_abdutores'],
+    allowedCategories: ['LEGS'],
+    allowedMuscleGroups: ['pernas'],
+    priorityKey: 'gluteos',
+  } as MuscleSlotSpec,
+  panturrilha: {
+    label: 'Panturrilhas',
+    specificMuscles: ['panturrilhas'],
+    allowedCategories: ['LEGS'],
+    allowedMuscleGroups: ['pernas'],
+    priorityKey: 'panturrilhas',
+  } as MuscleSlotSpec,
+  core: {
+    label: 'Core',
+    specificMuscles: [
+      'reto_abdominal',
+      'obliquos',
+      'transverso_abdominal',
+      'eretor_espinha',
+      'multifidos',
+    ],
+    allowedCategories: ['CORE'],
+    allowedMuscleGroups: ['abdomen', 'costas'],
+    priorityKey: 'core',
+  } as MuscleSlotSpec,
+};
 
 function getAllowedEquipments(access: EquipmentAccess): Equipment[] {
   switch (access) {
@@ -149,6 +361,8 @@ function getAllowedEquipments(access: EquipmentAccess): Equipment[] {
       return ['peso_corporal'];
     case 'halteres_casa':
       return ['halteres', 'peso_corporal'];
+    case 'pesos_livres':
+      return ['halteres', 'barra', 'peso_corporal'];
     case 'preferencia_maquinas':
       return ['maquinas', 'peso_corporal', 'halteres'];
     case 'academia_completa':
@@ -157,7 +371,178 @@ function getAllowedEquipments(access: EquipmentAccess): Equipment[] {
   }
 }
 
-function getPrescription(goal: PlanGoal, level: Difficulty, exercise: Exercise) {
+export function buildCardioPrescription(
+  profile: UserPlanProfile,
+  isLegHeavyDay: boolean,
+  dayIndex: number,
+): CardioPrescription {
+  const mode: CardioMode = profile.cardioMode ?? 'moderado';
+
+  if (mode === 'nenhum') {
+    return {
+      enabled: false,
+      modality: 'caminhada',
+      intensity: 'leve',
+      durationMinutes: 0,
+      timing: 'apos_musculacao',
+      rationale: 'Sem cardio programado — foco integral em musculação e recuperação.',
+    };
+  }
+
+  // Tempo base recomendado por objetivo
+  let targetMinutes = 20;
+  let recommendedIntensity: CardioIntensity = 'moderada';
+  let rationale = '';
+
+  switch (profile.goal) {
+    case 'hipertrofia':
+    case 'gluteos_pernas':
+    case 'superiores_postura':
+      targetMinutes = profile.level === 'iniciante' ? 12 : 15;
+      recommendedIntensity = 'leve';
+      rationale =
+        'Duração curta (10–20 min) para estimular saúde cardiovascular sem prejudicar hipertrofia e recuperação.';
+      break;
+    case 'emagrecimento':
+      targetMinutes = profile.level === 'iniciante' ? 20 : profile.level === 'intermediario' ? 25 : 30;
+      recommendedIntensity = 'moderada';
+      rationale =
+        '20–35 min em ritmo moderado após a musculação para elevar gasto calórico mantendo massa magra.';
+      break;
+    case 'forca':
+      targetMinutes = 12;
+      recommendedIntensity = 'leve';
+      rationale =
+        'Cardio curto e leve (10–15 min) para preservar estoque energético e desempenho máximo nas cargas.';
+      break;
+    case 'condicionamento':
+      targetMinutes = profile.level === 'iniciante' ? 20 : profile.level === 'intermediario' ? 28 : 35;
+      recommendedIntensity = profile.level === 'avancado' ? 'intensa' : 'moderada';
+      rationale =
+        '20–40 min progressivos ajustados ao seu nível para elevar capacidade cardiorrespiratória.';
+      break;
+    case 'manutencao':
+    case 'saude_adaptacao':
+    default:
+      targetMinutes = profile.level === 'iniciante' ? 15 : 22;
+      recommendedIntensity = 'leve';
+      rationale =
+        '15–30 min sustentáveis para saúde do coração, humor e condicionamento diário.';
+      break;
+  }
+
+  // Sobrescreve conforme modo escolhido explicitamente pelo usuário
+  if (mode === 'leve') {
+    recommendedIntensity = 'leve';
+    targetMinutes = Math.min(targetMinutes, 20);
+  } else if (mode === 'moderado') {
+    recommendedIntensity = 'moderada';
+  } else if (mode === 'intenso') {
+    recommendedIntensity = profile.level === 'iniciante' ? 'moderada' : 'intensa';
+    targetMinutes = Math.max(targetMinutes, 20);
+  } else if (mode === 'personalizado' && profile.customCardioMinutes) {
+    targetMinutes = Math.max(5, Math.min(60, profile.customCardioMinutes));
+  }
+
+  // Adapta ao tempo total disponível na sessão (não sacrifica toda a musculação em sessões de 30 min)
+  const maxCardioRatio = profile.goal === 'condicionamento' || profile.goal === 'emagrecimento' ? 0.45 : 0.35;
+  const maxAllowedByTime = Math.max(10, Math.round(profile.sessionMinutes * maxCardioRatio));
+  targetMinutes = Math.min(targetMinutes, maxAllowedByTime);
+
+  // Proteção articular / recuperação em dia pesado de pernas
+  if (isLegHeavyDay && (profile.goal === 'hipertrofia' || profile.goal === 'forca')) {
+    targetMinutes = Math.max(10, Math.min(targetMinutes, 15));
+    recommendedIntensity = 'leve';
+    rationale = 'Cardio leve pós-treino de pernas para soltar a musculatura sem sobrecarregar recuperação.';
+  }
+
+  // Escolha inteligente de modalidade
+  const defaultModalities: CardioModality[] =
+    profile.jointProtection === 'joelhos'
+      ? ['bicicleta', 'eliptico', 'caminhada']
+      : isLegHeavyDay
+        ? ['bicicleta', 'caminhada', 'eliptico']
+        : profile.goal === 'emagrecimento' || profile.goal === 'condicionamento'
+          ? ['esteira', 'escada', 'bicicleta', 'eliptico', 'corrida']
+          : ['caminhada', 'bicicleta', 'eliptico', 'esteira'];
+
+  const pool =
+    profile.preferredCardioModalities && profile.preferredCardioModalities.length > 0
+      ? profile.preferredCardioModalities
+      : defaultModalities;
+
+  // Evita corrida/escada quando há proteção de joelhos caso haja alternativa
+  const safePool =
+    profile.jointProtection === 'joelhos'
+      ? pool.filter((m) => m !== 'corrida' && m !== 'escada')
+      : pool;
+  const effectivePool = safePool.length > 0 ? safePool : pool;
+  const modality = effectivePool[dayIndex % effectivePool.length];
+
+  return {
+    enabled: true,
+    modality,
+    intensity: recommendedIntensity,
+    durationMinutes: targetMinutes,
+    timing: 'apos_musculacao',
+    rationale,
+  };
+}
+
+export function formatCardioSummary(cardio?: CardioPrescription | null): string {
+  if (!cardio || !cardio.enabled || cardio.durationMinutes <= 0) {
+    return 'Sem cardio programado para esta sessão.';
+  }
+  const modLabel = CARDIO_MODALITY_META[cardio.modality]?.label ?? cardio.modality;
+  const intLabel = CARDIO_INTENSITY_META[cardio.intensity]?.label.toLowerCase() ?? cardio.intensity;
+  return `${cardio.durationMinutes} minutos de ${modLabel.toLowerCase()} (intensidade ${intLabel}).`;
+}
+
+export function estimateStrengthMinutes(items: WorkoutExerciseItem[]): number {
+  if (items.length === 0) return 0;
+  const totalSeconds = items.reduce((acc, item) => {
+    const workSecPerSet = 45;
+    const transitionSec = 35;
+    return acc + item.sets * (workSecPerSet + item.restSeconds) + transitionSec;
+  }, 0);
+  return Math.max(8, Math.round(totalSeconds / 60));
+}
+
+function getTargetExerciseCount(
+  profile: UserPlanProfile,
+  cardioMinutes: number,
+  maxSlotsAvailable: number,
+): number {
+  const strengthBudget = Math.max(18, profile.sessionMinutes - cardioMinutes);
+  let targetByTime: number;
+
+  if (strengthBudget <= 22) {
+    targetByTime = 4;
+  } else if (strengthBudget <= 34) {
+    targetByTime = 5;
+  } else if (strengthBudget <= 46) {
+    targetByTime = 6;
+  } else if (strengthBudget <= 58) {
+    targetByTime = 7;
+  } else if (strengthBudget <= 70) {
+    targetByTime = 8;
+  } else {
+    targetByTime = 9;
+  }
+
+  // Iniciantes não recebem volume excessivo mesmo com janelas grandes
+  if (profile.level === 'iniciante') {
+    targetByTime = Math.min(targetByTime, profile.sessionMinutes >= 75 ? 7 : 6);
+  } else if (profile.level === 'intermediario') {
+    targetByTime = Math.min(targetByTime, 8);
+  }
+
+  // Garante mínimo de 4 exercícios para sessões >= 40 min
+  const minCount = profile.sessionMinutes >= 45 ? 4 : 3;
+  return Math.max(minCount, Math.min(maxSlotsAvailable, targetByTime));
+}
+
+function getPrescription(goal: PlanGoal, level: Difficulty, exercise: Exercise, isPriority: boolean) {
   const isCompound = ['agachar', 'empurrar', 'puxar', 'quadril'].includes(
     exercise.movementPattern,
   );
@@ -171,9 +556,11 @@ function getPrescription(goal: PlanGoal, level: Difficulty, exercise: Exercise) 
       sets: 3,
       reps: duration,
       restSeconds: 45,
-      notes: 'Mantenha respiração contínua e postura alinhada.',
+      notes: 'Mantenha respiração contínua e coluna alinhada.',
     };
   }
+
+  const priorityBonus = isPriority && level !== 'iniciante' ? 1 : 0;
 
   switch (goal) {
     case 'emagrecimento':
@@ -181,25 +568,39 @@ function getPrescription(goal: PlanGoal, level: Difficulty, exercise: Exercise) 
         sets: 3,
         reps: '12-15',
         restSeconds: isCompound ? 60 : 45,
-        notes: 'Ritmo constante e descansos curtos para manter o gasto energético alto.',
+        notes: 'Ritmo constante com descansos curtos para manter gasto calórico elevado.',
+      };
+    case 'condicionamento':
+      return {
+        sets: 3,
+        reps: '12-15',
+        restSeconds: isCompound ? 50 : 40,
+        notes: 'Execução fluida mantendo frequência cardíaca ativa e postura firme.',
       };
     case 'forca':
       return {
-        sets: isCompound ? 4 : 3,
-        reps: isCompound ? '6-8' : '8-10',
+        sets: Math.min(5, (isCompound ? 4 : 3) + priorityBonus),
+        reps: isCompound ? '5-8' : '8-10',
         restSeconds: isCompound ? 120 : 90,
-        notes: 'Priorize técnica impecável e aumente carga gradualmente quando sobrar força.',
+        notes: 'Técnica precisa e cargas progressivas respeitando o descanso completo.',
       };
     case 'hipertrofia':
       return {
-        sets: isCompound && level !== 'iniciante' ? 4 : 3,
+        sets: Math.min(5, (isCompound && level !== 'iniciante' ? 4 : 3) + priorityBonus),
         reps: isCompound ? '8-12' : '10-12',
         restSeconds: isCompound ? 90 : 60,
-        notes: 'Controle a descida (2–3 segundos) sentindo o músculo principal trabalhar.',
+        notes: 'Controle a fase excêntrica (2–3 segundos) sentindo o músculo principal.',
+      };
+    case 'manutencao':
+      return {
+        sets: 3,
+        reps: '10-12',
+        restSeconds: 60,
+        notes: 'Volume sustentável focado em consistência semanal e conforto articular.',
       };
     case 'gluteos_pernas':
       return {
-        sets: exercise.muscleGroup === 'pernas' && isCompound ? 4 : 3,
+        sets: Math.min(5, (exercise.muscleGroup === 'pernas' && isCompound ? 4 : 3) + priorityBonus),
         reps: exercise.muscleGroup === 'pernas' ? '10-12' : '12',
         restSeconds: exercise.muscleGroup === 'pernas' ? 90 : 60,
         notes:
@@ -209,12 +610,12 @@ function getPrescription(goal: PlanGoal, level: Difficulty, exercise: Exercise) 
       };
     case 'superiores_postura':
       return {
-        sets: 3,
+        sets: 3 + priorityBonus,
         reps: '10-12',
         restSeconds: 60,
         notes:
           exercise.muscleGroup === 'costas' || exercise.muscleGroup === 'ombros'
-            ? 'Aproxime as escápulas e mantenha os ombros longe das orelhas.'
+            ? 'Aproxime as escápulas e mantenha ombros longe das orelhas.'
             : 'Controle a execução sem usar impulso.',
       };
     case 'saude_adaptacao':
@@ -228,378 +629,704 @@ function getPrescription(goal: PlanGoal, level: Difficulty, exercise: Exercise) 
   }
 }
 
-function buildBlueprints(goal: PlanGoal, days: 2 | 3 | 4 | 5): DayBlueprint[] {
+function getPrioritySlots(priorities: PriorityMuscleKey[], allowed: PriorityMuscleKey[]): MuscleSlotSpec[] {
+  const slotByPriority: Record<PriorityMuscleKey, MuscleSlotSpec> = {
+    peitoral: SLOTS.peito,
+    costas: SLOTS.costas,
+    ombros: SLOTS.ombros,
+    biceps: SLOTS.biceps,
+    triceps: SLOTS.triceps,
+    quadriceps: SLOTS.quadriceps,
+    isquiotibiais: SLOTS.posterior,
+    gluteos: SLOTS.gluteos,
+    panturrilhas: SLOTS.panturrilha,
+    core: SLOTS.core,
+  };
+
+  return priorities
+    .filter((p) => allowed.includes(p))
+    .map((p) => slotByPriority[p]);
+}
+
+function buildBlueprints(profile: UserPlanProfile): DayBlueprint[] {
+  const priorities = profile.priorityMuscles ?? [];
+  const days = profile.daysPerWeek;
+
   if (days === 2) {
     return [
       {
         code: 'Treino A',
-        name: 'Treino A — Corpo Inteiro 1',
-        focusDescription: 'Base completa de pernas, empurrar, puxar e core.',
-        muscleSlots:
-          goal === 'gluteos_pernas'
-            ? ['pernas', 'pernas', 'costas', 'peito', 'pernas', 'abdomen', 'ombros', 'bracos']
-            : ['pernas', 'peito', 'costas', 'ombros', 'bracos', 'abdomen', 'pernas', 'costas'],
+        roleKey: 'full_body_1',
+        name: 'Treino A — Full Body 1',
+        focusDescription:
+          'Corpo inteiro: peito, costas, ombros, quadríceps, posterior de coxa, glúteos, bíceps, tríceps e core.',
+        workedMuscles: [
+          'Peito',
+          'Costas',
+          'Ombros',
+          'Quadríceps',
+          'Posterior de coxa',
+          'Glúteos',
+          'Bíceps',
+          'Tríceps',
+          'Core',
+        ],
+        isLegHeavy: true,
+        slots: [
+          SLOTS.quadriceps,
+          SLOTS.peito,
+          SLOTS.costas,
+          SLOTS.posterior,
+          SLOTS.ombros,
+          SLOTS.gluteos,
+          SLOTS.biceps,
+          SLOTS.triceps,
+          SLOTS.core,
+        ],
       },
       {
         code: 'Treino B',
-        name: 'Treino B — Corpo Inteiro 2',
-        focusDescription: 'Variação complementar para estimular todos os músculos na semana.',
-        muscleSlots:
-          goal === 'superiores_postura'
-            ? ['costas', 'peito', 'ombros', 'bracos', 'costas', 'pernas', 'abdomen', 'bracos']
-            : ['pernas', 'costas', 'peito', 'pernas', 'ombros', 'abdomen', 'bracos', 'costas'],
+        roleKey: 'full_body_2',
+        name: 'Treino B — Full Body 2',
+        focusDescription:
+          'Variação complementar sem repetir movimentos: peito, costas, ombros, pernas, glúteos, braços e core.',
+        workedMuscles: ['Peito', 'Costas', 'Ombros', 'Pernas', 'Glúteos', 'Braços', 'Core'],
+        isLegHeavy: true,
+        slots: [
+          SLOTS.gluteos,
+          SLOTS.costas,
+          SLOTS.peito,
+          SLOTS.quadriceps,
+          SLOTS.ombros,
+          SLOTS.posterior,
+          SLOTS.triceps,
+          SLOTS.biceps,
+          SLOTS.core,
+        ],
       },
     ];
   }
 
   if (days === 3) {
-    if (goal === 'gluteos_pernas') {
-      return [
-        {
-          code: 'Treino A',
-          name: 'Treino A — Glúteos & Posterior',
-          focusDescription: 'Ênfase na cadeia posterior, glúteos e estabilização do core.',
-          muscleSlots: ['pernas', 'pernas', 'pernas', 'pernas', 'abdomen', 'pernas', 'abdomen', 'pernas'],
-        },
-        {
-          code: 'Treino B',
-          name: 'Treino B — Superiores & Postura',
-          focusDescription: 'Costas, peito, ombros e braços para harmonia e postura.',
-          muscleSlots: ['costas', 'peito', 'costas', 'ombros', 'bracos', 'bracos', 'abdomen', 'ombros'],
-        },
-        {
-          code: 'Treino C',
-          name: 'Treino C — Quadríceps, Glúteos & Core',
-          focusDescription: 'Foco em coxas fortes, glúteo médio e abdômen.',
-          muscleSlots: ['pernas', 'pernas', 'pernas', 'pernas', 'abdomen', 'pernas', 'costas', 'abdomen'],
-        },
-      ];
-    }
+    const complementaryExtras = getPrioritySlots(priorities, [
+      'peitoral',
+      'costas',
+      'ombros',
+      'biceps',
+      'triceps',
+      'gluteos',
+      'quadriceps',
+      'isquiotibiais',
+      'panturrilhas',
+      'core',
+    ]);
 
-    if (goal === 'superiores_postura') {
-      return [
-        {
-          code: 'Treino A',
-          name: 'Treino A — Costas, Postura & Bíceps',
-          focusDescription: 'Fortalecimento dorsal, escápulas e braços.',
-          muscleSlots: ['costas', 'costas', 'costas', 'ombros', 'bracos', 'bracos', 'abdomen', 'costas'],
-        },
-        {
-          code: 'Treino B',
-          name: 'Treino B — Pernas & Core',
-          focusDescription: 'Base firme de membros inferiores e proteção lombar.',
-          muscleSlots: ['pernas', 'pernas', 'pernas', 'pernas', 'abdomen', 'abdomen', 'pernas', 'costas'],
-        },
-        {
-          code: 'Treino C',
-          name: 'Treino C — Peito, Ombros & Tríceps',
-          focusDescription: 'Empurradas equilibradas com foco em ombros saudáveis.',
-          muscleSlots: ['peito', 'peito', 'ombros', 'ombros', 'bracos', 'bracos', 'peito', 'abdomen'],
-        },
-      ];
-    }
-
-    if (goal === 'saude_adaptacao' || goal === 'emagrecimento') {
-      return [
-        {
-          code: 'Treino A',
-          name: 'Treino A — Full Body Base',
-          focusDescription: 'Movimentos essenciais de corpo inteiro para criar ritmo.',
-          muscleSlots: ['pernas', 'peito', 'costas', 'ombros', 'bracos', 'abdomen', 'pernas', 'costas'],
-        },
-        {
-          code: 'Treino B',
-          name: 'Treino B — Full Body Postura & Glúteos',
-          focusDescription: 'Ênfase em cadeia posterior, costas e estabilidade.',
-          muscleSlots: ['pernas', 'costas', 'peito', 'pernas', 'bracos', 'abdomen', 'ombros', 'abdomen'],
-        },
-        {
-          code: 'Treino C',
-          name: 'Treino C — Full Body Metabólico',
-          focusDescription: 'Fechamento da semana com exercícios completos e seguros.',
-          muscleSlots: ['pernas', 'peito', 'costas', 'pernas', 'ombros', 'abdomen', 'bracos', 'pernas'],
-        },
-      ];
-    }
-
-    // ABC clássico para hipertrofia / força
     return [
       {
         code: 'Treino A',
-        name: 'Treino A — Peito, Ombros & Tríceps',
-        focusDescription: 'Treino de empurrar com foco em peitoral, ombros e tríceps.',
-        muscleSlots: ['peito', 'peito', 'ombros', 'ombros', 'bracos', 'peito', 'bracos', 'abdomen'],
+        roleKey: 'upper_3d',
+        name: 'Treino A — Membros Superiores',
+        focusDescription:
+          'Trabalho completo de peito, costas, ombros, bíceps e tríceps com recuperação otimizada.',
+        workedMuscles: ['Peito', 'Costas', 'Ombros', 'Bíceps', 'Tríceps'],
+        isLegHeavy: false,
+        slots: [
+          SLOTS.peito,
+          SLOTS.costas,
+          SLOTS.ombros,
+          SLOTS.peito,
+          SLOTS.costas,
+          SLOTS.biceps,
+          SLOTS.triceps,
+          ...getPrioritySlots(priorities, ['peitoral', 'costas', 'ombros', 'biceps', 'triceps']),
+        ],
       },
       {
         code: 'Treino B',
-        name: 'Treino B — Costas, Bíceps & Abdômen',
-        focusDescription: 'Treino de puxar para costas largas, postura e bíceps.',
-        muscleSlots: ['costas', 'costas', 'costas', 'bracos', 'bracos', 'abdomen', 'ombros', 'abdomen'],
+        roleKey: 'lower_3d',
+        name: 'Treino B — Membros Inferiores',
+        focusDescription:
+          'Quadríceps, posterior de coxa, glúteos e panturrilhas com proteção articular.',
+        workedMuscles: ['Quadríceps', 'Posterior de coxa', 'Glúteos', 'Panturrilhas'],
+        isLegHeavy: true,
+        slots: [
+          SLOTS.quadriceps,
+          SLOTS.posterior,
+          SLOTS.gluteos,
+          SLOTS.quadriceps,
+          SLOTS.adutoresAbdutores,
+          SLOTS.panturrilha,
+          ...getPrioritySlots(priorities, ['quadriceps', 'isquiotibiais', 'gluteos', 'panturrilhas']),
+        ],
       },
       {
         code: 'Treino C',
-        name: 'Treino C — Pernas & Glúteos Completo',
-        focusDescription: 'Quadríceps, posterior de coxa, glúteos e panturrilha.',
-        muscleSlots: ['pernas', 'pernas', 'pernas', 'pernas', 'pernas', 'abdomen', 'pernas', 'abdomen'],
+        roleKey: 'mixed_core_3d',
+        name: 'Treino C — Misto & Core (Prioridades)',
+        focusDescription:
+          'Combinação equilibrada de superiores, inferiores e core reforçando músculos com menor volume semanal.',
+        workedMuscles: ['Superiores', 'Inferiores', 'Core', 'Estabilizadores'],
+        isLegHeavy: false,
+        slots: [
+          ...complementaryExtras,
+          SLOTS.core,
+          SLOTS.costas,
+          SLOTS.gluteos,
+          SLOTS.ombros,
+          SLOTS.peito,
+          SLOTS.biceps,
+          SLOTS.triceps,
+          SLOTS.core,
+        ],
       },
     ];
   }
 
   if (days === 4) {
-    if (goal === 'gluteos_pernas') {
-      return [
-        {
-          code: 'Treino A',
-          name: 'Treino A — Quadríceps & Glúteos',
-          focusDescription: 'Foco na frente da coxa e glúteo máximo.',
-          muscleSlots: ['pernas', 'pernas', 'pernas', 'pernas', 'abdomen', 'pernas', 'abdomen', 'pernas'],
-        },
-        {
-          code: 'Treino B',
-          name: 'Treino B — Costas, Ombros & Postura',
-          focusDescription: 'Parte superior com foco em costas e alinhamento.',
-          muscleSlots: ['costas', 'costas', 'ombros', 'ombros', 'bracos', 'abdomen', 'costas', 'bracos'],
-        },
-        {
-          code: 'Treino C',
-          name: 'Treino C — Posterior & Glúteo Médio',
-          focusDescription: 'Ênfase em posterior de coxa, ponte/hip thrust e abdutora.',
-          muscleSlots: ['pernas', 'pernas', 'pernas', 'pernas', 'pernas', 'abdomen', 'pernas', 'abdomen'],
-        },
-        {
-          code: 'Treino D',
-          name: 'Treino D — Peito, Braços & Core',
-          focusDescription: 'Equilíbrio de superiores e fortalecimento abdominal.',
-          muscleSlots: ['peito', 'peito', 'ombros', 'bracos', 'bracos', 'abdomen', 'costas', 'abdomen'],
-        },
-      ];
-    }
-
-    // Upper / Lower (4 dias) — excelente equilíbrio de recuperação
     return [
       {
         code: 'Treino A',
-        name: 'Treino A — Superiores 1 (Força & Base)',
-        focusDescription: 'Peito, costas, ombros e braços com foco nos movimentos principais.',
-        muscleSlots: ['peito', 'costas', 'peito', 'costas', 'ombros', 'bracos', 'bracos', 'abdomen'],
+        roleKey: 'chest_triceps_4d',
+        name: 'Treino A — Peito e Tríceps',
+        focusDescription: 'Ênfase em peitoral maior/menor e extensão de cotovelo (tríceps braquial).',
+        workedMuscles: ['Peito', 'Tríceps'],
+        isLegHeavy: false,
+        slots: [
+          SLOTS.peito,
+          SLOTS.peito,
+          SLOTS.peito,
+          SLOTS.triceps,
+          SLOTS.triceps,
+          SLOTS.peito,
+          SLOTS.triceps,
+          SLOTS.peito,
+        ],
       },
       {
         code: 'Treino B',
-        name: 'Treino B — Inferiores 1 (Quadríceps & Core)',
-        focusDescription: 'Pernas completas com prioridade em quadríceps e estabilidade.',
-        muscleSlots: ['pernas', 'pernas', 'pernas', 'pernas', 'abdomen', 'pernas', 'abdomen', 'pernas'],
+        roleKey: 'back_biceps_4d',
+        name: 'Treino B — Costas e Bíceps',
+        focusDescription: 'Puxadas e remadas para dorsal, romboides, trapézio, bíceps e antebraços.',
+        workedMuscles: ['Costas', 'Romboides', 'Trapézio', 'Bíceps'],
+        isLegHeavy: false,
+        slots: [
+          SLOTS.costas,
+          SLOTS.costas,
+          SLOTS.costas,
+          SLOTS.biceps,
+          SLOTS.biceps,
+          SLOTS.costas,
+          SLOTS.biceps,
+          SLOTS.trapezio,
+        ],
       },
       {
         code: 'Treino C',
-        name: 'Treino C — Superiores 2 (Postura & Definição)',
-        focusDescription: 'Ênfase em remadas, ombros laterais/posteriores e braços.',
-        muscleSlots: ['costas', 'peito', 'ombros', 'costas', 'bracos', 'bracos', 'ombros', 'abdomen'],
+        roleKey: 'legs_4d',
+        name: 'Treino C — Pernas Completas',
+        focusDescription: 'Quadríceps, posterior de coxa, glúteos, adutores/abdutores e panturrilhas.',
+        workedMuscles: ['Quadríceps', 'Posterior de coxa', 'Glúteos', 'Panturrilhas'],
+        isLegHeavy: true,
+        slots: [
+          SLOTS.quadriceps,
+          SLOTS.posterior,
+          SLOTS.gluteos,
+          SLOTS.quadriceps,
+          SLOTS.adutoresAbdutores,
+          SLOTS.panturrilha,
+          SLOTS.posterior,
+          SLOTS.gluteos,
+        ],
       },
       {
         code: 'Treino D',
-        name: 'Treino D — Inferiores 2 (Glúteos & Posterior)',
-        focusDescription: 'Foco em glúteos, posterior de coxa, panturrilha e core.',
-        muscleSlots: ['pernas', 'pernas', 'pernas', 'pernas', 'pernas', 'abdomen', 'pernas', 'abdomen'],
+        roleKey: 'shoulders_core_4d',
+        name: 'Treino D — Ombros e Core',
+        focusDescription:
+          'Deltoides anterior, lateral e posterior combinados com fortalecimento completo do core.',
+        workedMuscles: ['Ombros (Deltoides)', 'Core (Abdômen e Lombar)'],
+        isLegHeavy: false,
+        slots: [
+          SLOTS.ombros,
+          SLOTS.ombros,
+          SLOTS.core,
+          SLOTS.ombros,
+          SLOTS.core,
+          SLOTS.ombros,
+          SLOTS.core,
+          SLOTS.core,
+        ],
       },
     ];
   }
 
-  // 5 dias
-  if (goal === 'gluteos_pernas') {
-    return [
-      {
-        code: 'Treino A',
-        name: 'Treino A — Glúteos & Posterior',
-        focusDescription: 'Início da semana priorizando glúteos e parte de trás das coxas.',
-        muscleSlots: ['pernas', 'pernas', 'pernas', 'pernas', 'abdomen', 'pernas', 'abdomen', 'pernas'],
-      },
-      {
-        code: 'Treino B',
-        name: 'Treino B — Costas & Bíceps',
-        focusDescription: 'Costas fortes e postura ereta.',
-        muscleSlots: ['costas', 'costas', 'costas', 'ombros', 'bracos', 'bracos', 'abdomen', 'costas'],
-      },
-      {
-        code: 'Treino C',
-        name: 'Treino C — Quadríceps & Panturrilha',
-        focusDescription: 'Frente da coxa, estabilização e panturrilhas.',
-        muscleSlots: ['pernas', 'pernas', 'pernas', 'pernas', 'abdomen', 'pernas', 'abdomen', 'pernas'],
-      },
-      {
-        code: 'Treino D',
-        name: 'Treino D — Peito, Ombros & Tríceps',
-        focusDescription: 'Superiores anteriores e tríceps.',
-        muscleSlots: ['peito', 'peito', 'ombros', 'ombros', 'bracos', 'bracos', 'abdomen', 'peito'],
-      },
-      {
-        code: 'Treino E',
-        name: 'Treino E — Glúteo Isolado & Core',
-        focusDescription: 'Estímulo extra em glúteo médio/máximo e abdômen completo.',
-        muscleSlots: ['pernas', 'pernas', 'pernas', 'abdomen', 'abdomen', 'pernas', 'costas', 'abdomen'],
-      },
-    ];
-  }
+  // 5 dias — Divisão Completa
+  const day5Extras = getPrioritySlots(priorities, [
+    'peitoral',
+    'costas',
+    'biceps',
+    'triceps',
+    'ombros',
+    'core',
+  ]);
 
   return [
     {
       code: 'Treino A',
-      name: 'Treino A — Peito & Abdômen',
-      focusDescription: 'Peitoral completo em diferentes ângulos + core.',
-      muscleSlots: ['peito', 'peito', 'peito', 'peito', 'abdomen', 'bracos', 'abdomen', 'ombros'],
+      roleKey: 'chest_triceps_5d',
+      name: 'Treino A — Peito e Tríceps',
+      focusDescription: 'Peitoral completo em ângulos variados e tríceps braquial.',
+      workedMuscles: ['Peito', 'Tríceps'],
+      isLegHeavy: false,
+      slots: [
+        SLOTS.peito,
+        SLOTS.peito,
+        SLOTS.peito,
+        SLOTS.triceps,
+        SLOTS.triceps,
+        SLOTS.peito,
+        SLOTS.triceps,
+        SLOTS.peito,
+      ],
     },
     {
       code: 'Treino B',
-      name: 'Treino B — Costas & Postura',
-      focusDescription: 'Puxadas, remadas e saúde postural dos ombros.',
-      muscleSlots: ['costas', 'costas', 'costas', 'costas', 'ombros', 'bracos', 'costas', 'abdomen'],
+      roleKey: 'back_biceps_5d',
+      name: 'Treino B — Costas e Bíceps',
+      focusDescription: 'Latíssimo do dorso, romboides e flexores do cotovelo (bíceps/braquial).',
+      workedMuscles: ['Costas', 'Romboides', 'Bíceps'],
+      isLegHeavy: false,
+      slots: [
+        SLOTS.costas,
+        SLOTS.costas,
+        SLOTS.costas,
+        SLOTS.biceps,
+        SLOTS.biceps,
+        SLOTS.costas,
+        SLOTS.biceps,
+        SLOTS.biceps,
+      ],
     },
     {
       code: 'Treino C',
-      name: 'Treino C — Pernas (Quadríceps & Glúteos)',
-      focusDescription: 'Volume consistente para membros inferiores.',
-      muscleSlots: ['pernas', 'pernas', 'pernas', 'pernas', 'pernas', 'abdomen', 'pernas', 'abdomen'],
+      roleKey: 'legs_5d',
+      name: 'Treino C — Pernas Completas',
+      focusDescription: 'Quadríceps, posterior de coxa, glúteos e panturrilhas com equilíbrio articular.',
+      workedMuscles: ['Quadríceps', 'Posterior de coxa', 'Glúteos', 'Panturrilhas'],
+      isLegHeavy: true,
+      slots: [
+        SLOTS.quadriceps,
+        SLOTS.posterior,
+        SLOTS.gluteos,
+        SLOTS.quadriceps,
+        SLOTS.adutoresAbdutores,
+        SLOTS.panturrilha,
+        SLOTS.posterior,
+        SLOTS.gluteos,
+      ],
     },
     {
       code: 'Treino D',
-      name: 'Treino D — Ombros & Braços',
-      focusDescription: 'Deltóides (frente, lateral e trás), bíceps e tríceps.',
-      muscleSlots: ['ombros', 'ombros', 'ombros', 'bracos', 'bracos', 'bracos', 'bracos', 'abdomen'],
+      roleKey: 'shoulders_traps_5d',
+      name: 'Treino D — Ombros e Trapézio',
+      focusDescription: 'Deltoides (anterior, lateral e posterior) e estabilização escapular do trapézio.',
+      workedMuscles: ['Ombros (Deltoides)', 'Trapézio'],
+      isLegHeavy: false,
+      slots: [
+        SLOTS.ombros,
+        SLOTS.ombros,
+        SLOTS.trapezio,
+        SLOTS.ombros,
+        SLOTS.ombros,
+        SLOTS.trapezio,
+        SLOTS.ombros,
+        SLOTS.trapezio,
+      ],
     },
     {
       code: 'Treino E',
-      name: 'Treino E — Posterior, Glúteos & Core',
-      focusDescription: 'Fechamento equilibrado com foco em cadeia posterior e abdômen.',
-      muscleSlots: ['pernas', 'pernas', 'pernas', 'costas', 'abdomen', 'abdomen', 'pernas', 'peito'],
+      roleKey: 'upper_arms_core_5d',
+      name: 'Treino E — Complementar: Superiores, Braços & Core',
+      focusDescription:
+        'Reforço complementar de membros superiores, braços e core priorizando estímulos de menor volume.',
+      workedMuscles: ['Superiores', 'Bíceps', 'Tríceps', 'Core'],
+      isLegHeavy: false,
+      slots: [
+        ...day5Extras,
+        SLOTS.core,
+        SLOTS.costas,
+        SLOTS.peito,
+        SLOTS.biceps,
+        SLOTS.triceps,
+        SLOTS.core,
+        SLOTS.core,
+        SLOTS.biceps,
+      ],
     },
   ];
 }
 
-function buildWeeklySchedule(days: 2 | 3 | 4 | 5, workouts: Workout[]): WeeklyScheduleSlot[] {
-  const daysOfWeek = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+export function buildDefaultWeeklySchedule(
+  days: 2 | 3 | 4 | 5,
+  workouts: Workout[],
+): WeeklyScheduleSlot[] {
   const activeIndicesByFreq: Record<2 | 3 | 4 | 5, number[]> = {
-    2: [0, 3], // Seg, Qui
+    2: [0, 3], // Seg, Qui (Full Body com 72h de intervalo)
     3: [0, 2, 4], // Seg, Qua, Sex
     4: [0, 1, 3, 4], // Seg, Ter, Qui, Sex
-    5: [0, 1, 2, 3, 4], // Seg a Sex
+    5: [0, 1, 2, 3, 4], // Seg, Ter, Qua, Qui, Sex
   };
 
   const activeIndices = activeIndicesByFreq[days];
   let wkCursor = 0;
 
-  return daysOfWeek.map((dayLabel, idx) => {
+  return WEEKDAYS_FULL.map((day, idx) => {
     if (activeIndices.includes(idx) && workouts[wkCursor]) {
       const assignedIdx = wkCursor++;
       return {
-        dayLabel,
+        dayLabel: day.short,
+        fullDayLabel: day.full,
         workoutIndex: assignedIdx,
         label: workouts[assignedIdx].name.split('—')[0].trim(),
       };
     }
     return {
-      dayLabel,
+      dayLabel: day.short,
+      fullDayLabel: day.full,
       workoutIndex: null,
       label: idx === 6 ? 'Descanso' : 'Descanso ativo',
     };
   });
 }
 
+export function analyzeScheduleRecovery(
+  weeklySchedule: WeeklyScheduleSlot[],
+  workouts: Workout[],
+  catalogById: Record<string, Exercise>,
+): string[] {
+  const warnings: string[] = [];
+
+  for (let i = 0; i < weeklySchedule.length - 1; i++) {
+    const currSlot = weeklySchedule[i];
+    const nextSlot = weeklySchedule[i + 1];
+    if (currSlot.workoutIndex === null || nextSlot.workoutIndex === null) continue;
+
+    const wkA = workouts[currSlot.workoutIndex];
+    const wkB = workouts[nextSlot.workoutIndex];
+    if (!wkA || !wkB) continue;
+
+    const getPrimaryMuscles = (wk: Workout) => {
+      const set = new Set<SpecificMuscleId>();
+      wk.items.forEach((item) => {
+        const ex = catalogById[item.exerciseId];
+        if (ex && ex.specificMuscles[0]) {
+          set.add(ex.specificMuscles[0]);
+        }
+      });
+      return set;
+    };
+
+    const setA = getPrimaryMuscles(wkA);
+    const setB = getPrimaryMuscles(wkB);
+
+    const heavyOverlap = ['peitoral', 'latissimo_dorso', 'quadriceps', 'isquiotibiais', 'gluteos'].filter(
+      (m) => setA.has(m as SpecificMuscleId) && setB.has(m as SpecificMuscleId),
+    );
+
+    if (heavyOverlap.length >= 2) {
+      warnings.push(
+        `${currSlot.dayLabel} e ${nextSlot.dayLabel}: treinos seguidos estimulam grandes grupos semelhantes. Se possível, intercale um dia de descanso.`,
+      );
+    }
+  }
+
+  return warnings;
+}
+
+function matchesSlotStrict(ex: Exercise, slot: MuscleSlotSpec): boolean {
+  const hasSpecific = slot.specificMuscles.some((m) => ex.specificMuscles.includes(m));
+  if (!hasSpecific) return false;
+  if (slot.allowedCategories && !slot.allowedCategories.includes(ex.category)) {
+    return false;
+  }
+  if (slot.allowedMuscleGroups && !slot.allowedMuscleGroups.includes(ex.muscleGroup)) {
+    return false;
+  }
+  return true;
+}
+
+function matchesSlotFallback(ex: Exercise, slot: MuscleSlotSpec): boolean {
+  if (slot.specificMuscles.some((m) => ex.specificMuscles.includes(m))) {
+    return true;
+  }
+  // Para setup extremamente restrito (ex.: apenas peso corporal em ombros/trapézio), aceita sinergistas da mesma região
+  const sec = ex.secondaryMuscles.join(' ').toLowerCase();
+  if (slot.priorityKey === 'ombros' && (sec.includes('ombro') || sec.includes('deltóide') || sec.includes('trapézio'))) {
+    return true;
+  }
+  if (slot.priorityKey === 'biceps' && (sec.includes('bíceps') || sec.includes('braquial'))) {
+    return true;
+  }
+  if (slot.priorityKey === 'triceps' && sec.includes('tríceps')) {
+    return true;
+  }
+  return false;
+}
+
 function scoreExercise(
   ex: Exercise,
   profile: UserPlanProfile,
   allowedEquipments: Equipment[],
-  usedGlobally: Set<string>,
-  dayHint: string,
+  usedInOtherDays: Set<string>,
+  secondaryLoadToday: Map<string, number>,
+  slot: MuscleSlotSpec,
 ): number {
-  let score = 50;
+  let score = 60;
 
-  // Equipamento permitido vs preferido
   if (!allowedEquipments.includes(ex.equipment)) {
-    score -= 1000;
+    score -= 1500;
   }
+
+  // Preferência de equipamentos
   if (profile.equipmentAccess === 'preferencia_maquinas' && ex.equipment === 'maquinas') {
-    score += 35;
-  }
-  if (profile.equipmentAccess === 'halteres_casa' && ex.equipment === 'halteres') {
-    score += 20;
+    score += 110;
+  } else if (profile.equipmentAccess === 'pesos_livres' && (ex.equipment === 'halteres' || ex.equipment === 'barra')) {
+    score += 75;
+  } else if (profile.equipmentAccess === 'halteres_casa' && ex.equipment === 'halteres') {
+    score += 40;
   }
 
   // Nível de dificuldade
   if (profile.level === 'iniciante') {
-    if (ex.difficulty === 'iniciante') score += 30;
-    if (ex.difficulty === 'intermediario') score -= 18;
-    if (ex.difficulty === 'avancado') score -= 60;
+    if (ex.difficulty === 'iniciante') score += 35;
+    if (ex.difficulty === 'intermediario') score -= 22;
+    if (ex.difficulty === 'avancado') score -= 85;
   } else if (profile.level === 'intermediario') {
-    if (ex.difficulty === 'intermediario') score += 20;
+    if (ex.difficulty === 'intermediario') score += 24;
     if (ex.difficulty === 'iniciante') score += 10;
-    if (ex.difficulty === 'avancado') score -= 12;
+    if (ex.difficulty === 'avancado') score -= 10;
   } else {
-    if (ex.difficulty === 'avancado' || ex.difficulty === 'intermediario') score += 20;
+    if (ex.difficulty === 'avancado' || ex.difficulty === 'intermediario') score += 22;
   }
 
-  // Proteção articular (penalidade altíssima para proteger o usuário!)
+  // Proteção articular (bloqueia/penaliza fortemente exercícios contraindicados)
   if (
     profile.jointProtection !== 'nenhuma' &&
     ex.jointCaution.includes(profile.jointProtection)
   ) {
-    score -= 220;
+    score -= 400;
   }
 
-  // Alinhamento com o objetivo/foco
-  if (profile.goal === 'forca' && ['agachar', 'empurrar', 'puxar', 'quadril'].includes(ex.movementPattern)) {
-    score += 25;
+  // Foco exato no músculo primário do slot
+  if (slot.specificMuscles.includes(ex.specificMuscles[0])) {
+    score += 32;
   }
-  if (profile.goal === 'emagrecimento' && ['agachar', 'empurrar', 'puxar', 'quadril'].includes(ex.movementPattern)) {
-    score += 18;
+
+  // Prioridade muscular escolhida pelo usuário
+  const priorities = profile.priorityMuscles ?? [];
+  if (priorities.includes(slot.priorityKey)) {
+    score += 35;
+  }
+  for (const prio of priorities) {
+    const prioTargets = PRIORITY_MUSCLE_META[prio].specificMuscles;
+    if (prioTargets.some((m) => ex.specificMuscles.includes(m))) {
+      score += 20;
+    }
+  }
+
+  // Objetivo físico
+  if (profile.goal === 'forca' && ['agachar', 'empurrar', 'puxar', 'quadril'].includes(ex.movementPattern)) {
+    score += 28;
   }
   if (
-    profile.goal === 'gluteos_pernas' &&
-    (ex.primaryMuscle.toLowerCase().includes('glúteo') ||
-      ex.primaryMuscle.toLowerCase().includes('posterior'))
+    (profile.goal === 'emagrecimento' || profile.goal === 'condicionamento') &&
+    ['agachar', 'empurrar', 'puxar', 'quadril'].includes(ex.movementPattern)
   ) {
-    score += 24;
+    score += 20;
+  }
+  if (profile.goal === 'gluteos_pernas' && ex.specificMuscles.includes('gluteos')) {
+    score += 25;
   }
   if (
     profile.goal === 'superiores_postura' &&
-    ['face-pull-polia', 'remada-maquina-articulada', 'crucifixo-inverso-maquina', 'crucifixo-inverso-halteres', 'puxada-frontal-polia'].includes(
-      ex.slug,
-    )
+    (ex.specificMuscles.includes('romboides') || ex.specificMuscles.includes('trapezio'))
   ) {
-    score += 24;
-  }
-  if (
-    profile.goal === 'saude_adaptacao' &&
-    ['dead-bug-core', 'elevacao-pelvica-solo', 'supino-maquina-articulado', 'remada-maquina-articulada', 'puxada-frontal-polia'].includes(
-      ex.slug,
-    )
-  ) {
-    score += 22;
+    score += 25;
   }
 
-  // Afinidade com o foco específico do dia (ex.: Posterior vs Quadríceps)
-  const hint = dayHint.toLowerCase();
-  const primary = ex.primaryMuscle.toLowerCase();
-  if (hint.includes('posterior') && (primary.includes('posterior') || primary.includes('glúteo'))) {
-    score += 28;
-  }
-  if (hint.includes('quadríceps') && primary.includes('quadríceps')) {
-    score += 26;
-  }
-  if (hint.includes('glúteo') && primary.includes('glúteo')) {
-    score += 24;
-  }
-  if (hint.includes('bíceps') && primary.includes('bíceps')) {
-    score += 28;
-  }
-  if (hint.includes('tríceps') && primary.includes('tríceps')) {
-    score += 28;
+  // Evita sobrecarga excessiva de músculos secundários na mesma sessão
+  for (const sec of ex.secondaryMuscles) {
+    const key = sec.toLowerCase().split(' ')[0];
+    const count = secondaryLoadToday.get(key) ?? 0;
+    if (count >= 3) {
+      score -= 18;
+    }
   }
 
-  // Variedade entre treinos da semana
-  if (usedGlobally.has(ex.id)) {
-    score -= 32;
+  // Variedade entre os dias da semana (evita repetir o mesmo exercício em dias diferentes)
+  if (usedInOtherDays.has(ex.id)) {
+    score -= 180;
   }
 
   return score;
+}
+
+function generateWorkoutForBlueprint(
+  bp: DayBlueprint,
+  bpIdx: number,
+  profile: UserPlanProfile,
+  catalog: Exercise[],
+  usedInOtherDays: Set<string>,
+): Workout {
+  const nowIso = new Date().toISOString();
+  const allowedEquipments = getAllowedEquipments(profile.equipmentAccess);
+  const cardio = buildCardioPrescription(profile, bp.isLegHeavy, bpIdx);
+  const targetCount = getTargetExerciseCount(profile, cardio.durationMinutes, bp.slots.length);
+
+  // Em dias com prioridade do usuário, reordena slots mantendo compostos primeiro e colocando prioridades no topo da cota
+  const priorities = profile.priorityMuscles ?? [];
+  const orderedSlots = [...bp.slots];
+  if (priorities.length > 0) {
+    const firstCompound = orderedSlots.slice(0, 2);
+    const remaining = orderedSlots.slice(2).sort((a, b) => {
+      const aPrio = priorities.includes(a.priorityKey) ? 1 : 0;
+      const bPrio = priorities.includes(b.priorityKey) ? 1 : 0;
+      return bPrio - aPrio;
+    });
+    orderedSlots.splice(0, orderedSlots.length, ...firstCompound, ...remaining);
+  }
+
+  const targetSlots = orderedSlots.slice(0, targetCount);
+  const usedInDay = new Set<string>();
+  const secondaryLoadToday = new Map<string, number>();
+  const items: WorkoutExerciseItem[] = [];
+
+  for (let sIdx = 0; sIdx < targetSlots.length; sIdx++) {
+    const slot = targetSlots[sIdx];
+
+    // 1. Filtra estritamente por compatibilidade muscular + equipamento + proteção articular
+    let candidates = catalog.filter(
+      (ex) =>
+        matchesSlotStrict(ex, slot) &&
+        allowedEquipments.includes(ex.equipment) &&
+        !usedInDay.has(ex.id) &&
+        (profile.jointProtection === 'nenhuma' || !ex.jointCaution.includes(profile.jointProtection)),
+    );
+
+    // 2. Fallback caso proteção articular elimine todas as opções estritas daquele músculo
+    if (candidates.length === 0) {
+      candidates = catalog.filter(
+        (ex) =>
+          matchesSlotStrict(ex, slot) &&
+          allowedEquipments.includes(ex.equipment) &&
+          !usedInDay.has(ex.id),
+      );
+    }
+
+    // 3. Fallback para equipamentos ultra-restritos (ex.: apenas peso corporal em ombros/trapézio)
+    if (candidates.length === 0) {
+      candidates = catalog.filter(
+        (ex) =>
+          matchesSlotFallback(ex, slot) &&
+          allowedEquipments.includes(ex.equipment) &&
+          !usedInDay.has(ex.id) &&
+          (profile.jointProtection === 'nenhuma' || !ex.jointCaution.includes(profile.jointProtection)),
+      );
+    }
+
+    // Nunca preenche com grupo muscular incompatível (se não há candidato compatível, simplesmente não adiciona filler)
+    if (candidates.length === 0) continue;
+
+    candidates.sort(
+      (a, b) =>
+        scoreExercise(b, profile, allowedEquipments, usedInOtherDays, secondaryLoadToday, slot) -
+        scoreExercise(a, profile, allowedEquipments, usedInOtherDays, secondaryLoadToday, slot),
+    );
+
+    const chosen = candidates[0];
+    usedInDay.add(chosen.id);
+
+    for (const sec of chosen.secondaryMuscles) {
+      const key = sec.toLowerCase().split(' ')[0];
+      secondaryLoadToday.set(key, (secondaryLoadToday.get(key) ?? 0) + 1);
+    }
+
+    const isPriority = priorities.includes(slot.priorityKey);
+    const presc = getPrescription(profile.goal, profile.level, chosen, isPriority);
+
+    items.push({
+      id: `plan-item-${bpIdx}-${sIdx}-${chosen.slug}-${Date.now().toString(36).slice(-3)}`,
+      exerciseId: chosen.id,
+      sets: presc.sets,
+      reps: presc.reps,
+      restSeconds: presc.restSeconds,
+      notes: presc.notes,
+    });
+  }
+
+  const strengthMinutes = estimateStrengthMinutes(items);
+  const cardioMinutes = cardio.enabled ? cardio.durationMinutes : 0;
+
+  return {
+    id: `plan-wk-${bpIdx + 1}-${Date.now().toString(36)}`,
+    name: bp.name,
+    description: `${bp.focusDescription} · Plano ${PLAN_GOAL_META[profile.goal].shortLabel}`,
+    isTemplate: false,
+    targetLevel: profile.level,
+    workedMuscles: bp.workedMuscles,
+    cardio,
+    estimatedStrengthMinutes: strengthMinutes,
+    estimatedCardioMinutes: cardioMinutes,
+    estimatedTotalMinutes: strengthMinutes + cardioMinutes,
+    dayRoleKey: bp.roleKey,
+    items,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
+}
+
+export function regenerateSinglePlanDay(
+  plan: GeneratedPlan,
+  workoutIndex: number,
+  catalog: Exercise[],
+): GeneratedPlan {
+  const blueprints = buildBlueprints(plan.profile);
+  const targetWorkout = plan.workouts[workoutIndex];
+  if (!targetWorkout) return plan;
+
+  const matchingBp =
+    blueprints.find((b) => b.roleKey === targetWorkout.dayRoleKey) ??
+    blueprints[workoutIndex % blueprints.length];
+
+  const usedInOtherDays = new Set<string>();
+  plan.workouts.forEach((wk, idx) => {
+    if (idx === workoutIndex) return;
+    wk.items.forEach((i) => usedInOtherDays.add(i.exerciseId));
+  });
+
+  const regenerated = generateWorkoutForBlueprint(
+    matchingBp,
+    workoutIndex,
+    plan.profile,
+    catalog,
+    usedInOtherDays,
+  );
+
+  // Preserva ID original da ficha para manter referência em Meus Treinos / Ativo
+  const preservedWorkout: Workout = {
+    ...regenerated,
+    id: targetWorkout.id,
+    fromPlanId: targetWorkout.fromPlanId ?? plan.id,
+  };
+
+  const nextWorkouts = plan.workouts.map((wk, idx) =>
+    idx === workoutIndex ? preservedWorkout : wk,
+  );
+
+  return {
+    ...plan,
+    workouts: nextWorkouts,
+  };
 }
 
 export function generatePersonalizedPlan(
@@ -607,86 +1334,68 @@ export function generatePersonalizedPlan(
   catalog: Exercise[],
 ): GeneratedPlan {
   const nowIso = new Date().toISOString();
-  const allowedEquipments = getAllowedEquipments(profile.equipmentAccess);
-  const exercisesPerDay =
-    profile.sessionMinutes === 30 ? 4 : profile.sessionMinutes === 45 ? 6 : 7;
-
-  const blueprints = buildBlueprints(profile.goal, profile.daysPerWeek);
+  const blueprints = buildBlueprints(profile);
   const usedGlobally = new Set<string>();
 
   const workouts: Workout[] = blueprints.map((bp, bpIdx) => {
-    const usedInDay = new Set<string>();
-    const targetSlots = bp.muscleSlots.slice(0, exercisesPerDay);
-    const items: WorkoutExerciseItem[] = [];
-
-    for (let sIdx = 0; sIdx < targetSlots.length; sIdx++) {
-      const targetMuscle = targetSlots[sIdx];
-
-      // 1º: tenta escolher no músculo alvo dentro dos equipamentos permitidos
-      let candidates = catalog.filter(
-        (ex) =>
-          ex.muscleGroup === targetMuscle &&
-          allowedEquipments.includes(ex.equipment) &&
-          !usedInDay.has(ex.id),
-      );
-
-      // 2º: fallback para setups ultra-restritos (ex.: apenas peso corporal em dia de ombros/braços)
-      if (candidates.length === 0) {
-        candidates = catalog.filter(
-          (ex) => allowedEquipments.includes(ex.equipment) && !usedInDay.has(ex.id),
-        );
-      }
-
-      if (candidates.length === 0) continue;
-
-      candidates.sort(
-        (a, b) =>
-          scoreExercise(b, profile, allowedEquipments, usedGlobally, bp.name) -
-          scoreExercise(a, profile, allowedEquipments, usedGlobally, bp.name),
-      );
-
-      const chosen = candidates[0];
-      usedInDay.add(chosen.id);
-      usedGlobally.add(chosen.id);
-
-      const presc = getPrescription(profile.goal, profile.level, chosen);
-      items.push({
-        id: `plan-item-${bpIdx}-${sIdx}-${chosen.slug}`,
-        exerciseId: chosen.id,
-        sets: presc.sets,
-        reps: presc.reps,
-        restSeconds: presc.restSeconds,
-        notes: presc.notes,
-      });
-    }
-
-    return {
-      id: `plan-wk-${bpIdx + 1}-${Date.now().toString(36)}`,
-      name: bp.name,
-      description: `${bp.focusDescription} · Plano ${PLAN_GOAL_META[profile.goal].shortLabel}`,
-      isTemplate: false,
-      targetLevel: profile.level,
-      items,
-      createdAt: nowIso,
-      updatedAt: nowIso,
-    };
+    const wk = generateWorkoutForBlueprint(bp, bpIdx, profile, catalog, usedGlobally);
+    wk.items.forEach((i) => usedGlobally.add(i.exerciseId));
+    return wk;
   });
 
-  const weeklySchedule = buildWeeklySchedule(profile.daysPerWeek, workouts);
+  const weeklySchedule = buildDefaultWeeklySchedule(profile.daysPerWeek, workouts);
+  const catalogById = Object.fromEntries(catalog.map((e) => [e.id, e]));
+  const recoveryWarnings = analyzeScheduleRecovery(weeklySchedule, workouts, catalogById);
+
   const goalMeta = PLAN_GOAL_META[profile.goal];
+  const avgTotal =
+    workouts.length > 0
+      ? Math.round(
+          workouts.reduce((acc, w) => acc + (w.estimatedTotalMinutes ?? profile.sessionMinutes), 0) /
+            workouts.length,
+        )
+      : profile.sessionMinutes;
+
+  const avgStrength =
+    workouts.length > 0
+      ? Math.round(
+          workouts.reduce((acc, w) => acc + (w.estimatedStrengthMinutes ?? 30), 0) /
+            workouts.length,
+        )
+      : profile.sessionMinutes;
+
+  const avgCardio =
+    workouts.length > 0
+      ? Math.round(
+          workouts.reduce((acc, w) => acc + (w.estimatedCardioMinutes ?? 0), 0) / workouts.length,
+        )
+      : 0;
+
+  const splitNames: Record<2 | 3 | 4 | 5, string> = {
+    2: 'Full Body (2x/semana sem repetir movimentos entre os dias)',
+    3: 'Divisão Média (Superiores, Inferiores e Misto + Core)',
+    4: 'Divisão Específica (Peito/Tríceps, Costas/Bíceps, Pernas e Ombros/Core)',
+    5: 'Divisão Completa (Peito/Tríceps, Costas/Bíceps, Pernas, Ombros/Trapézio e Complementar)',
+  };
 
   const strategyNotes: string[] = [
-    `Divisão de ${profile.daysPerWeek}x na semana calibrada para ${goalMeta.label.toLowerCase()}, com cerca de ${profile.sessionMinutes} min por sessão (${exercisesPerDay} exercícios/dia).`,
-    `Equipamentos configurados: ${EQUIPMENT_ACCESS_META[profile.equipmentAccess].label}.`,
+    `Estrutura ${splitNames[profile.daysPerWeek]} calibrada para ${goalMeta.label.toLowerCase()}.`,
+    `Tempo médio estimado por sessão: ~${avgTotal} min (${avgStrength} min musculação${avgCardio > 0 ? ` + ${avgCardio} min cardio` : ''}) dentro da meta de ${profile.sessionMinutes} min.`,
+    `Preferência de equipamentos: ${EQUIPMENT_ACCESS_META[profile.equipmentAccess].label}.`,
   ];
+
+  if (profile.priorityMuscles && profile.priorityMuscles.length > 0) {
+    const names = profile.priorityMuscles.map((p) => PRIORITY_MUSCLE_META[p].label).join(', ');
+    strategyNotes.push(`Prioridades musculares reforçadas: ${names}.`);
+  }
 
   if (profile.jointProtection !== 'nenhuma') {
     strategyNotes.push(
-      `Proteção ativa (${JOINT_PROTECTION_META[profile.jointProtection].label}): ${JOINT_PROTECTION_META[profile.jointProtection].detail}`,
+      `Proteção articular ativa (${JOINT_PROTECTION_META[profile.jointProtection].label}): ${JOINT_PROTECTION_META[profile.jointProtection].detail}`,
     );
   } else {
     strategyNotes.push(
-      'Progressão simples: quando conseguir completar todas as séries com boa postura e folga, aumente a carga em 1 a 2 kg na semana seguinte.',
+      'Progressão gradual: ao completar todas as séries com técnica limpa e margem de 2 reps, aumente 1–2 kg na semana seguinte.',
     );
   }
 
@@ -695,10 +1404,12 @@ export function generatePersonalizedPlan(
     title: `Plano ${goalMeta.shortLabel} · ${profile.daysPerWeek}x/semana`,
     summary: goalMeta.description,
     strategyNotes,
+    recoveryWarnings,
     profile,
     workouts,
     weeklySchedule,
-    estimatedMinutesPerSession: profile.sessionMinutes,
+    estimatedMinutesPerSession: avgTotal,
+    planProgress: {},
     createdAt: nowIso,
   };
 }

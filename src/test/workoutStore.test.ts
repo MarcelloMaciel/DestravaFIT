@@ -68,4 +68,81 @@ describe('Gestão de fichas, Modo Treino e Cronômetro Resiliente', () => {
     useWorkoutStore.getState().adjustRestTimer(15, startMs + 35_000);
     expect(computeRemainingSeconds(useWorkoutStore.getState().restTimer, startMs + 50_000)).toBe(70);
   });
+
+  it('gerencia plano ativo: substitui exercício, regenera dia isolado, reorganiza semana, acompanha séries/reps e registra histórico', async () => {
+    const { generatePersonalizedPlan } = await import('@/features/planner/planGenerator');
+    const plan = generatePersonalizedPlan(
+      {
+        goal: 'hipertrofia',
+        level: 'intermediario',
+        daysPerWeek: 4,
+        equipmentAccess: 'academia_completa',
+        sessionMinutes: 60,
+        jointProtection: 'nenhuma',
+        cardioMode: 'moderado',
+        priorityMuscles: ['peitoral', 'gluteos'],
+      },
+      SEED_EXERCISES,
+    );
+
+    useWorkoutStore.getState().applyGeneratedPlan(plan, true);
+    let saved = useWorkoutStore.getState().savedPlan!;
+    expect(saved).not.toBeNull();
+    expect(saved.workouts).toHaveLength(4);
+
+    // 1. Substituir exercício no Dia 1 e validar que persistiu em savedPlan e userWorkouts
+    const day0 = saved.workouts[0];
+    const targetItem = day0.items[0];
+    const altExercise = SEED_EXERCISES.find(
+      (ex) => ex.id !== targetItem.exerciseId && ex.muscleGroup === 'peito',
+    )!;
+    useWorkoutStore.getState().replacePlanExercise(day0.id, targetItem.id, altExercise.id);
+    saved = useWorkoutStore.getState().savedPlan!;
+    expect(saved.workouts[0].items[0].exerciseId).toBe(altExercise.id);
+
+    // 2. Regenerar apenas o Dia 1 (índice 0) sem alterar o Dia 2 (índice 1)
+    const day1SignatureBefore = saved.workouts[1].items.map((i) => i.exerciseId);
+    useWorkoutStore.getState().regeneratePlanDay(0);
+    saved = useWorkoutStore.getState().savedPlan!;
+    expect(saved.workouts[1].items.map((i) => i.exerciseId)).toEqual(day1SignatureBefore);
+
+    // 3. Reorganizar dias da semana: mover Terça (Treino B, slot 1) para Domingo (slot 6) e checar recuperação
+    useWorkoutStore.getState().movePlanWeekdaySlot(1, 6);
+    saved = useWorkoutStore.getState().savedPlan!;
+    expect(saved.weeklySchedule[1].workoutIndex).toBeNull();
+    expect(saved.weeklySchedule[6].workoutIndex).toBe(1);
+
+    // 4. Ajustar cardio do dia
+    useWorkoutStore.getState().updatePlanDayCardio(day0.id, {
+      enabled: true,
+      modality: 'bicicleta',
+      durationMinutes: 25,
+      intensity: 'moderada',
+    });
+    saved = useWorkoutStore.getState().savedPlan!;
+    expect(saved.workouts[0].cardio?.modality).toBe('bicicleta');
+    expect(saved.workouts[0].estimatedCardioMinutes).toBe(25);
+
+    // 5. Marcar séries, reps realizadas, item concluído e concluir dia no histórico
+    const currentItem = saved.workouts[0].items[0];
+    useWorkoutStore
+      .getState()
+      .togglePlanSetCompleted(day0.id, currentItem.id, 0, currentItem.sets, currentItem.reps);
+    useWorkoutStore
+      .getState()
+      .updatePlanItemActualReps(day0.id, currentItem.id, '12, 11, 10', currentItem.sets);
+    useWorkoutStore
+      .getState()
+      .togglePlanItemCompleted(day0.id, currentItem.id, currentItem.sets, currentItem.reps);
+
+    saved = useWorkoutStore.getState().savedPlan!;
+    const itemProg = saved.planProgress?.[day0.id]?.[currentItem.id];
+    expect(itemProg?.completed).toBe(true);
+    expect(itemProg?.actualReps).toBe('12, 11, 10');
+
+    useWorkoutStore.getState().completePlanDayToHistory(day0.id);
+    const history = useWorkoutStore.getState().workoutHistory;
+    expect(history).toHaveLength(1);
+    expect(history[0].workoutId).toBe(day0.id);
+  });
 });

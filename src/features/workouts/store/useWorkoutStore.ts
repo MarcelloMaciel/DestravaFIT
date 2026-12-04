@@ -1,9 +1,12 @@
 import { create } from 'zustand';
+import { SEED_EXERCISES, SEED_EXERCISES_BY_ID } from '@/data/seedExercises';
 import { TEMPLATE_WORKOUTS } from '@/data/seedWorkouts';
 import {
   WorkoutSchema,
   type ActiveWorkoutSession,
+  type CardioPrescription,
   type CompletedWorkoutRecord,
+  type PlanItemProgress,
   type RestTimerState,
   type Workout,
   type WorkoutExerciseItem,
@@ -13,7 +16,12 @@ import {
   saveLocalUserWorkouts,
   syncWorkoutToCloud,
 } from '@/domain/repositories/workoutRepo';
-import type { GeneratedPlan } from '@/features/planner/planGenerator';
+import {
+  analyzeScheduleRecovery,
+  estimateStrengthMinutes,
+  regenerateSinglePlanDay,
+  type GeneratedPlan,
+} from '@/features/planner/planGenerator';
 
 const STORAGE_KEY_SESSION = 'destravafit.active_session.v1';
 const STORAGE_KEY_TIMER = 'destravafit.rest_timer.v1';
@@ -120,6 +128,30 @@ interface WorkoutStore {
 
   applyGeneratedPlan: (plan: GeneratedPlan, replacePreviousPlan?: boolean) => void;
   clearSavedPlan: () => void;
+  replacePlanExercise: (workoutId: string, itemId: string, newExerciseId: string) => void;
+  regeneratePlanDay: (workoutIndex: number) => void;
+  movePlanWeekdaySlot: (fromWeekdayIdx: number, toWeekdayIdx: number) => void;
+  updatePlanDayCardio: (workoutId: string, patch: Partial<CardioPrescription>) => void;
+  togglePlanItemCompleted: (
+    workoutId: string,
+    itemId: string,
+    defaultSets: number,
+    defaultReps: string,
+  ) => void;
+  togglePlanSetCompleted: (
+    workoutId: string,
+    itemId: string,
+    setIndex: number,
+    totalSets: number,
+    defaultReps: string,
+  ) => void;
+  updatePlanItemActualReps: (
+    workoutId: string,
+    itemId: string,
+    actualReps: string,
+    defaultSets: number,
+  ) => void;
+  completePlanDayToHistory: (workoutId: string) => void;
 
   toggleFavoriteExercise: (exerciseId: string) => void;
   setExerciseWeight: (exerciseId: string, weightLabel: string) => void;
@@ -258,6 +290,280 @@ export const useWorkoutStore = create<WorkoutStore>((set, get) => ({
     set({ savedPlan: null });
   },
 
+  replacePlanExercise: (workoutId, itemId, newExerciseId) => {
+    const syncPatch = (wk: Workout): Workout => {
+      if (wk.id !== workoutId) return wk;
+      const items = wk.items.map((item) =>
+        item.id === itemId ? { ...item, exerciseId: newExerciseId } : item,
+      );
+      const strength = estimateStrengthMinutes(items);
+      const cardio = wk.estimatedCardioMinutes ?? (wk.cardio?.enabled ? wk.cardio.durationMinutes : 0);
+      return {
+        ...wk,
+        items,
+        estimatedStrengthMinutes: strength,
+        estimatedTotalMinutes: strength + cardio,
+        updatedAt: new Date().toISOString(),
+      };
+    };
+
+    const nextWorkouts = get().userWorkouts.map(syncPatch);
+    saveLocalUserWorkouts(nextWorkouts);
+
+    const currPlan = get().savedPlan;
+    if (currPlan) {
+      const nextPlanWorkouts = currPlan.workouts.map(syncPatch);
+      const nextPlan: GeneratedPlan = {
+        ...currPlan,
+        workouts: nextPlanWorkouts,
+        recoveryWarnings: analyzeScheduleRecovery(
+          currPlan.weeklySchedule,
+          nextPlanWorkouts,
+          SEED_EXERCISES_BY_ID,
+        ),
+      };
+      writeJson(STORAGE_KEY_PLAN, nextPlan);
+      set({ userWorkouts: nextWorkouts, savedPlan: nextPlan });
+      return;
+    }
+
+    set({ userWorkouts: nextWorkouts });
+  },
+
+  regeneratePlanDay: (workoutIndex) => {
+    const currPlan = get().savedPlan;
+    if (!currPlan) return;
+    const regeneratedPlan = regenerateSinglePlanDay(currPlan, workoutIndex, SEED_EXERCISES);
+    const updatedWk = regeneratedPlan.workouts[workoutIndex];
+    if (!updatedWk) return;
+
+    const nextProgress = { ...(currPlan.planProgress ?? {}) };
+    delete nextProgress[updatedWk.id];
+
+    const finalPlan: GeneratedPlan = {
+      ...regeneratedPlan,
+      planProgress: nextProgress,
+      recoveryWarnings: analyzeScheduleRecovery(
+        regeneratedPlan.weeklySchedule,
+        regeneratedPlan.workouts,
+        SEED_EXERCISES_BY_ID,
+      ),
+    };
+
+    const nextUserWorkouts = get().userWorkouts.map((wk) =>
+      wk.id === updatedWk.id ? updatedWk : wk,
+    );
+
+    saveLocalUserWorkouts(nextUserWorkouts);
+    writeJson(STORAGE_KEY_PLAN, finalPlan);
+    set({ savedPlan: finalPlan, userWorkouts: nextUserWorkouts });
+    void syncWorkoutToCloud(updatedWk);
+  },
+
+  movePlanWeekdaySlot: (fromWeekdayIdx, toWeekdayIdx) => {
+    const currPlan = get().savedPlan;
+    if (!currPlan || fromWeekdayIdx === toWeekdayIdx) return;
+    if (
+      fromWeekdayIdx < 0 ||
+      toWeekdayIdx < 0 ||
+      fromWeekdayIdx >= currPlan.weeklySchedule.length ||
+      toWeekdayIdx >= currPlan.weeklySchedule.length
+    ) {
+      return;
+    }
+
+    const nextSchedule = currPlan.weeklySchedule.map((slot) => ({ ...slot }));
+    const fromSlot = nextSchedule[fromWeekdayIdx];
+    const toSlot = nextSchedule[toWeekdayIdx];
+
+    const tempWkIdx = fromSlot.workoutIndex;
+    const tempLabel = fromSlot.label;
+
+    fromSlot.workoutIndex = toSlot.workoutIndex;
+    fromSlot.label =
+      toSlot.workoutIndex !== null
+        ? toSlot.label
+        : fromWeekdayIdx === 6
+          ? 'Descanso'
+          : 'Descanso ativo';
+
+    toSlot.workoutIndex = tempWkIdx;
+    toSlot.label =
+      tempWkIdx !== null
+        ? tempLabel
+        : toWeekdayIdx === 6
+          ? 'Descanso'
+          : 'Descanso ativo';
+
+    const nextPlan: GeneratedPlan = {
+      ...currPlan,
+      weeklySchedule: nextSchedule,
+      recoveryWarnings: analyzeScheduleRecovery(
+        nextSchedule,
+        currPlan.workouts,
+        SEED_EXERCISES_BY_ID,
+      ),
+    };
+
+    writeJson(STORAGE_KEY_PLAN, nextPlan);
+    set({ savedPlan: nextPlan });
+  },
+
+  updatePlanDayCardio: (workoutId, patch) => {
+    const currPlan = get().savedPlan;
+    if (!currPlan) return;
+
+    const patchWorkout = (wk: Workout): Workout => {
+      if (wk.id !== workoutId) return wk;
+      const baseCardio: CardioPrescription = wk.cardio ?? {
+        enabled: true,
+        modality: 'caminhada',
+        intensity: 'moderada',
+        durationMinutes: 15,
+        timing: 'apos_musculacao',
+        rationale: 'Cardio ajustado manualmente pelo usuário.',
+      };
+      const nextCardio: CardioPrescription = { ...baseCardio, ...patch };
+      const cardioMins = nextCardio.enabled ? nextCardio.durationMinutes : 0;
+      const strengthMins = wk.estimatedStrengthMinutes ?? estimateStrengthMinutes(wk.items);
+      return {
+        ...wk,
+        cardio: nextCardio,
+        estimatedCardioMinutes: cardioMins,
+        estimatedStrengthMinutes: strengthMins,
+        estimatedTotalMinutes: strengthMins + cardioMins,
+        updatedAt: new Date().toISOString(),
+      };
+    };
+
+    const nextPlanWorkouts = currPlan.workouts.map(patchWorkout);
+    const nextPlan: GeneratedPlan = { ...currPlan, workouts: nextPlanWorkouts };
+    const nextUserWorkouts = get().userWorkouts.map(patchWorkout);
+
+    saveLocalUserWorkouts(nextUserWorkouts);
+    writeJson(STORAGE_KEY_PLAN, nextPlan);
+    set({ savedPlan: nextPlan, userWorkouts: nextUserWorkouts });
+  },
+
+  togglePlanItemCompleted: (workoutId, itemId, defaultSets, defaultReps) => {
+    const currPlan = get().savedPlan;
+    if (!currPlan) return;
+
+    const wkProg = { ...(currPlan.planProgress?.[workoutId] ?? {}) };
+    const existing: PlanItemProgress = wkProg[itemId] ?? {
+      completed: false,
+      completedSets: 0,
+      actualReps: defaultReps,
+    };
+
+    const nextDone = !existing.completed;
+    wkProg[itemId] = {
+      ...existing,
+      completed: nextDone,
+      completedSets: nextDone ? defaultSets : 0,
+    };
+
+    const nextPlan: GeneratedPlan = {
+      ...currPlan,
+      planProgress: {
+        ...(currPlan.planProgress ?? {}),
+        [workoutId]: wkProg,
+      },
+    };
+    writeJson(STORAGE_KEY_PLAN, nextPlan);
+    set({ savedPlan: nextPlan });
+  },
+
+  togglePlanSetCompleted: (workoutId, itemId, setIndex, totalSets, defaultReps) => {
+    const currPlan = get().savedPlan;
+    if (!currPlan) return;
+
+    const wkProg = { ...(currPlan.planProgress?.[workoutId] ?? {}) };
+    const existing: PlanItemProgress = wkProg[itemId] ?? {
+      completed: false,
+      completedSets: 0,
+      actualReps: defaultReps,
+    };
+
+    const nextCount = setIndex + 1 === existing.completedSets ? setIndex : setIndex + 1;
+    wkProg[itemId] = {
+      ...existing,
+      completedSets: nextCount,
+      completed: nextCount >= totalSets,
+    };
+
+    const nextPlan: GeneratedPlan = {
+      ...currPlan,
+      planProgress: {
+        ...(currPlan.planProgress ?? {}),
+        [workoutId]: wkProg,
+      },
+    };
+    writeJson(STORAGE_KEY_PLAN, nextPlan);
+    set({ savedPlan: nextPlan });
+  },
+
+  updatePlanItemActualReps: (workoutId, itemId, actualReps, defaultSets) => {
+    const currPlan = get().savedPlan;
+    if (!currPlan) return;
+
+    const wkProg = { ...(currPlan.planProgress?.[workoutId] ?? {}) };
+    const existing: PlanItemProgress = wkProg[itemId] ?? {
+      completed: false,
+      completedSets: defaultSets,
+      actualReps,
+    };
+
+    wkProg[itemId] = {
+      ...existing,
+      actualReps: actualReps.slice(0, 24),
+    };
+
+    const nextPlan: GeneratedPlan = {
+      ...currPlan,
+      planProgress: {
+        ...(currPlan.planProgress ?? {}),
+        [workoutId]: wkProg,
+      },
+    };
+    writeJson(STORAGE_KEY_PLAN, nextPlan);
+    set({ savedPlan: nextPlan });
+  },
+
+  completePlanDayToHistory: (workoutId) => {
+    const currPlan = get().savedPlan;
+    if (!currPlan) return;
+    const wk = currPlan.workouts.find((w) => w.id === workoutId);
+    if (!wk) return;
+
+    const wkProg = currPlan.planProgress?.[workoutId] ?? {};
+    const doneCount = wk.items.filter((i) => wkProg[i.id]?.completed).length;
+
+    const record: CompletedWorkoutRecord = {
+      id: createId('hist'),
+      workoutId: wk.id,
+      workoutName: wk.name,
+      completedAt: new Date().toISOString(),
+      durationMinutes: wk.estimatedTotalMinutes ?? currPlan.estimatedMinutesPerSession ?? 40,
+      completedCount: doneCount > 0 ? doneCount : wk.items.length,
+      totalCount: wk.items.length,
+    };
+
+    const nextHistory = [record, ...get().workoutHistory].slice(0, 50);
+    writeJson(STORAGE_KEY_HISTORY, nextHistory);
+
+    const nextPlanProgress = { ...(currPlan.planProgress ?? {}) };
+    delete nextPlanProgress[workoutId];
+
+    const nextPlan: GeneratedPlan = {
+      ...currPlan,
+      planProgress: nextPlanProgress,
+    };
+
+    writeJson(STORAGE_KEY_PLAN, nextPlan);
+    set({ workoutHistory: nextHistory, savedPlan: nextPlan });
+  },
+
   toggleFavoriteExercise: (exerciseId) => {
     const curr = get().favoriteExerciseIds;
     const exists = curr.includes(exerciseId);
@@ -288,37 +594,74 @@ export const useWorkoutStore = create<WorkoutStore>((set, get) => ({
       notes: opts.notes ?? '',
     };
 
-    const next = get().userWorkouts.map((w) => {
+    const addPatch = (w: Workout): Workout => {
       if (w.id !== workoutId) return w;
+      const items = [...w.items, newItem];
+      const strength = estimateStrengthMinutes(items);
+      const cardio = w.estimatedCardioMinutes ?? 0;
       const updated: Workout = {
         ...w,
-        items: [...w.items, newItem],
+        items,
+        estimatedStrengthMinutes: strength,
+        estimatedTotalMinutes: strength + cardio,
         updatedAt: new Date().toISOString(),
       };
-      void syncWorkoutToCloud(updated);
+      return updated;
+    };
+
+    const next = get().userWorkouts.map((w) => {
+      const updated = addPatch(w);
+      if (updated !== w) void syncWorkoutToCloud(updated);
       return updated;
     });
     saveLocalUserWorkouts(next);
-    set({ userWorkouts: next });
+
+    const currPlan = get().savedPlan;
+    if (currPlan && currPlan.workouts.some((w) => w.id === workoutId)) {
+      const nextPlanWorkouts = currPlan.workouts.map(addPatch);
+      const nextPlan: GeneratedPlan = { ...currPlan, workouts: nextPlanWorkouts };
+      writeJson(STORAGE_KEY_PLAN, nextPlan);
+      set({ userWorkouts: next, savedPlan: nextPlan });
+    } else {
+      set({ userWorkouts: next });
+    }
   },
 
   removeExerciseFromWorkout: (workoutId, itemId) => {
-    const next = get().userWorkouts.map((w) => {
+    const rmPatch = (w: Workout): Workout => {
       if (w.id !== workoutId) return w;
-      const updated: Workout = {
+      const items = w.items.filter((i) => i.id !== itemId);
+      const strength = estimateStrengthMinutes(items);
+      const cardio = w.estimatedCardioMinutes ?? 0;
+      return {
         ...w,
-        items: w.items.filter((i) => i.id !== itemId),
+        items,
+        estimatedStrengthMinutes: strength,
+        estimatedTotalMinutes: strength + cardio,
         updatedAt: new Date().toISOString(),
       };
-      void syncWorkoutToCloud(updated);
+    };
+
+    const next = get().userWorkouts.map((w) => {
+      const updated = rmPatch(w);
+      if (updated !== w) void syncWorkoutToCloud(updated);
       return updated;
     });
     saveLocalUserWorkouts(next);
-    set({ userWorkouts: next });
+
+    const currPlan = get().savedPlan;
+    if (currPlan && currPlan.workouts.some((w) => w.id === workoutId)) {
+      const nextPlanWorkouts = currPlan.workouts.map(rmPatch);
+      const nextPlan: GeneratedPlan = { ...currPlan, workouts: nextPlanWorkouts };
+      writeJson(STORAGE_KEY_PLAN, nextPlan);
+      set({ userWorkouts: next, savedPlan: nextPlan });
+    } else {
+      set({ userWorkouts: next });
+    }
   },
 
   moveExerciseInWorkout: (workoutId, itemId, direction) => {
-    const next = get().userWorkouts.map((w) => {
+    const mvPatch = (w: Workout): Workout => {
       if (w.id !== workoutId) return w;
       const idx = w.items.findIndex((i) => i.id === itemId);
       if (idx === -1) return w;
@@ -329,31 +672,66 @@ export const useWorkoutStore = create<WorkoutStore>((set, get) => ({
       const [moved] = copy.splice(idx, 1);
       copy.splice(targetIdx, 0, moved);
 
-      const updated: Workout = {
+      return {
         ...w,
         items: copy,
         updatedAt: new Date().toISOString(),
       };
-      void syncWorkoutToCloud(updated);
+    };
+
+    const next = get().userWorkouts.map((w) => {
+      const updated = mvPatch(w);
+      if (updated !== w) void syncWorkoutToCloud(updated);
       return updated;
     });
     saveLocalUserWorkouts(next);
-    set({ userWorkouts: next });
+
+    const currPlan = get().savedPlan;
+    if (currPlan && currPlan.workouts.some((w) => w.id === workoutId)) {
+      const nextPlan: GeneratedPlan = {
+        ...currPlan,
+        workouts: currPlan.workouts.map(mvPatch),
+      };
+      writeJson(STORAGE_KEY_PLAN, nextPlan);
+      set({ userWorkouts: next, savedPlan: nextPlan });
+    } else {
+      set({ userWorkouts: next });
+    }
   },
 
   updateExerciseItem: (workoutId, itemId, patch) => {
-    const next = get().userWorkouts.map((w) => {
+    const updPatch = (w: Workout): Workout => {
       if (w.id !== workoutId) return w;
-      const updated: Workout = {
+      const items = w.items.map((item) => (item.id === itemId ? { ...item, ...patch } : item));
+      const strength = estimateStrengthMinutes(items);
+      const cardio = w.estimatedCardioMinutes ?? 0;
+      return {
         ...w,
-        items: w.items.map((item) => (item.id === itemId ? { ...item, ...patch } : item)),
+        items,
+        estimatedStrengthMinutes: strength,
+        estimatedTotalMinutes: strength + cardio,
         updatedAt: new Date().toISOString(),
       };
-      void syncWorkoutToCloud(updated);
+    };
+
+    const next = get().userWorkouts.map((w) => {
+      const updated = updPatch(w);
+      if (updated !== w) void syncWorkoutToCloud(updated);
       return updated;
     });
     saveLocalUserWorkouts(next);
-    set({ userWorkouts: next });
+
+    const currPlan = get().savedPlan;
+    if (currPlan && currPlan.workouts.some((w) => w.id === workoutId)) {
+      const nextPlan: GeneratedPlan = {
+        ...currPlan,
+        workouts: currPlan.workouts.map(updPatch),
+      };
+      writeJson(STORAGE_KEY_PLAN, nextPlan);
+      set({ userWorkouts: next, savedPlan: nextPlan });
+    } else {
+      set({ userWorkouts: next });
+    }
   },
 
   startSession: (workout) => {

@@ -34,12 +34,15 @@ O **DestravaFIT** foi projetado para eliminar a fricção de quem está começan
 - **Ficha técnica e guia escaneável:** Função e Objetivo do exercício, Séries e Repetições recomendadas, Categoria (`PUSH`/`PULL`/`LEGS`/`CORE`), Músculos principal e secundários, 1. Posição Inicial, 2. Movimento (passos numerados), 3. Erros Comuns e 4. Dica de Respiração.
 - **Aparelho ocupado? Substitutos Inteligentes:** recomenda alternativas equivalentes do mesmo grupo muscular e padrão biomecânico.
 
-### 3. Plano Personalizado por Foco (`/plano`)
-- **Questionário em 4 passos rápidos** que gera automaticamente divisão semanal (`2x` a `5x`), fichas (`Treino A` a `E`), séries, repetições e intervalos calibrados conforme:
-  - **Objetivo/Foco:** *Começar do Zero & Adaptação*, *Emagrecimento & Condicionamento*, *Hipertrofia*, *Foco Glúteos & Pernas*, *Superiores & Postura* ou *Força & Base Estrutural*;
-  - **Nível** e **tempo disponível** (`30`, `45` ou `60 min`);
-  - **Equipamentos disponíveis** (*Academia Completa*, *Preferência por Máquinas*, *Halteres + Peso Corporal* ou *Apenas Peso Corporal*);
-  - **Proteção articular opcional** (*Sem restrições*, *Proteger joelhos*, *Proteger lombar* ou *Proteger ombros*).
+### 3. Meu Plano Inteligente & Divisão Semanal (`/plano`)
+- **Questionário em 4 passos rápidos** que gera automaticamente divisão semanal inteligente de **2 a 5 dias** (`Treino A` a `E`), calibrando séries, repetições, descanso, volume e cardio conforme:
+  - **Objetivo:** *Hipertrofia*, *Emagrecimento*, *Ganho de Força*, *Condicionamento Físico*, *Manutenção*, além de focos especializados (*Começar do Zero & Adaptação*, *Foco Glúteos & Pernas*, *Superiores & Postura*);
+  - **Divisão automática por dias:** `2x` (*Full Body Dia 1/Dia 2 sem repetição*), `3x` (*Superiores, Inferiores e Misto + Core*), `4x` (*Peito/Tríceps, Costas/Bíceps, Pernas e Ombros/Core*) e `5x` (*Peito/Tríceps, Costas/Bíceps, Pernas, Ombros/Trapézio e Complementar*);
+  - **Nível** e **tempo disponível por sessão** (`30`, `45`, `60`, `75` ou `90 min`);
+  - **Preferência de exercícios:** *Ambos (Máquinas e Pesos Livres)*, *Preferência por Máquinas*, *Pesos Livres (Halteres e Barras)*, *Halteres + Peso Corporal* ou *Apenas Peso Corporal*;
+  - **Sistema Inteligente de Cardio:** prescrição automática ou personalizada por objetivo, tempo, recuperação de pernas e joelhos (modalidades: esteira, bicicleta, elíptico, escada, caminhada e corrida);
+  - **Prioridades musculares** (seleção múltipla de músculos-alvo) e **proteção articular** (*Sem restrições*, *Proteger joelhos*, *Proteger lombar* ou *Proteger ombros*).
+- **Organização semanal interativa (`PlanDayCard`):** cards expansíveis por dia da semana com divisão de tempo (musculação, cardio e total), edição direta dos exercícios do dia, substituição por alternativa compatível, regeneração de um único dia sem alterar os demais, reorganização dos dias na semana com alerta de recuperação muscular, marcação de séries/repetições realizadas e registro no **Histórico de Treinos Concluídos**.
 
 ### 4. Montador de Fichas, Modo Treino e Cronômetro Resiliente (`/treinos` e `/treino/:workoutId/ativo`)
 - **3 treinos prontos para iniciantes** (*Adaptação Full Body*, *Treino A — Superiores*, *Treino B — Inferiores*) + **Montador personalizado** com multi-seleção e reordenação ergonômica (↑/↓).
@@ -146,9 +149,11 @@ DestravaFIT/
 │   │   │   ├── SafetyDisclaimerModal.tsx  # Modal educativo discreto no primeiro acesso
 │   │   │   └── safetyStorage.ts  # Persistência da confirmação do aviso de segurança
 │   │   ├── planner/  # Gerador de Plano Personalizado por foco
+│   │   │   ├── components/
+│   │   │   │   └── PlanDayCard.tsx  # Card diário expansível do Meu Plano (cardio, tempo, séries/reps, troca e regeneração)
 │   │   │   ├── pages/
-│   │   │   │   └── PersonalizedPlanPage.tsx  # Wizard em 4 passos (/plano) e painel da agenda semanal
-│   │   │   └── planGenerator.ts  # Motor gerador de Plano Personalizado por foco, dias e proteções
+│   │   │   │   └── PersonalizedPlanPage.tsx  # Wizard em 4 passos (/plano), agenda reorganizável, cards diários e histórico
+│   │   │   └── planGenerator.ts  # Motor gerador inteligente (2–5 dias, cardio adaptativo, prioridades e recuperação)
 │   │   └── workouts/  # Montador de fichas, Modo Treino, cronômetro e store
 │   │       ├── components/
 │   │       │   ├── ActiveExerciseRow.tsx  # Linha do Modo Treino (séries S1..Sn, carga kg, troca rápida, check)
@@ -158,7 +163,7 @@ DestravaFIT/
 │   │       │   ├── ActiveWorkoutPage.tsx  # Modo Treino ativo + Wake Lock + Bottom Sheet de execução/troca
 │   │       │   └── MyWorkoutsPage.tsx  # Minhas Fichas, treinos prontos, consistência e Backup JSON
 │   │       └── store/
-│   │           └── useWorkoutStore.ts  # Store Zustand com persistência offline e backup/restore
+│   │           └── useWorkoutStore.ts  # Store Zustand com plano ativo, controle de séries/reps, histórico e backup offline
 │   ├── shared/  # Componentes reutilizáveis, ponte nativa e utilitários
 │   │   ├── components/
 │   │   │   ├── AppErrorBoundary.tsx  # Captura de erros inesperados com recuperação segura
