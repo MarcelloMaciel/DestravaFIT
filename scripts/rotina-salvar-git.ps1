@@ -22,7 +22,7 @@ if (Test-Path $gitDir)  { $env:Path = "$gitDir;$env:Path" }
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot '..')
 Set-Location $repoRoot
 
-Write-Output "=== [1/4] Validando TypeScript, ESLint e Testes (DestravaFIT) ==="
+Write-Output "=== [1/5] Validando TypeScript, ESLint e Testes (DestravaFIT) ==="
 & npm.cmd run typecheck
 if ($LASTEXITCODE -ne 0) { throw "Falha no typecheck." }
 
@@ -32,11 +32,15 @@ if ($LASTEXITCODE -ne 0) { throw "Falha no lint." }
 & npm.cmd test
 if ($LASTEXITCODE -ne 0) { throw "Falha nos testes automatizados." }
 
-Write-Output "=== [2/4] Atualizando build PWA e Capacitor iOS ==="
+Write-Output "=== [2/5] Atualizando build PWA e Capacitor iOS ==="
 & npm.cmd run build:ios
 if ($LASTEXITCODE -ne 0) { throw "Falha no build:ios." }
 
-Write-Output "=== [3/4] Preparando commit no Git ==="
+Write-Output "=== [3/5] Sincronizando estrutura e métricas no README.md ==="
+& npm.cmd run docs:sync
+if ($LASTEXITCODE -ne 0) { throw "Falha ao atualizar README.md." }
+
+Write-Output "=== [4/5] Preparando commit no Git ==="
 & git add -A
 $pending = & git status --porcelain
 
@@ -51,7 +55,7 @@ if ($pending) {
   Write-Output "Nenhuma alteração pendente para novo commit; verificando envio remoto..."
 }
 
-Write-Output "=== [4/4] Enviando para GitHub (origin main) ==="
+Write-Output "=== [5/5] Enviando para GitHub (origin main) ==="
 & git push -u origin main
 if ($LASTEXITCODE -ne 0) { throw "Falha no git push para origin/main." }
 

@@ -36,5 +36,8 @@ jobs:
       - name: Executar testes automatizados (Vitest)
         run: npm test
 
+      - name: Verificar sincronização do README.md
+        run: npm run docs:check
+
       - name: Gerar build de produção PWA
         run: npm run build

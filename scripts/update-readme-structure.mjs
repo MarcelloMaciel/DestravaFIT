@@ -1,0 +1,273 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ROOT = process.cwd();
+const README_PATH = path.join(ROOT, 'README.md');
+const CHECK_ONLY = process.argv.includes('--check');
+
+const IGNORED_DIRS = new Set([
+  '.git',
+  'node_modules',
+  'dist',
+  'dist-ssr',
+  'coverage',
+  '.vite',
+]);
+
+// Diretórios binários / gerados onde exibimos resumo de contagem em vez de listar dezenas de arquivos
+const SUMMARIZED_PATHS = new Map([
+  ['public/media/videos', 'vídeos MP4 H.264 em loop'],
+  ['public/media/thumbs', 'thumbnails estáticas WebP'],
+  ['public/icons', 'ícones PWA / Apple Touch Icon'],
+  ['ios/App/App/public', 'bundle web sincronizado pelo Capacitor'],
+  ['ios/App/App/Assets.xcassets', 'assets nativos Xcode (AppIcon e Splash)'],
+  ['ios/App/Pods', 'dependências nativas CocoaPods'],
+]);
+
+const FILE_NOTES = {
+  '.env.example': 'Modelo de variáveis de ambiente (Supabase e CDN opcionais)',
+  '.gitignore': 'Arquivos e pastas ignorados no controle de versão',
+  'AGENTS.md': 'Regras permanentes do projeto para manter o README atualizado',
+  'capacitor.config.ts': 'Configuração Capacitor (appId br.com.destravafit.app, webDir: dist)',
+  'eslint.config.js': 'Regras ESLint (TypeScript + React Hooks)',
+  'index.html': 'HTML base com meta tags Safari/iOS PWA e safe-area',
+  'package.json': 'Dependências e scripts npm do DestravaFIT',
+  'package-lock.json': 'Trava determinística de versões npm',
+  'README.md': 'Documentação viva e arquitetura completa do projeto',
+  'tsconfig.json': 'Configuração raiz TypeScript',
+  'tsconfig.app.json': 'Configuração TypeScript do código da aplicação (src/)',
+  'tsconfig.node.json': 'Configuração TypeScript de scripts/config Vite/Vitest',
+  'vite.config.ts': 'Build Vite + PWA Workbox (RangeRequestsPlugin para vídeo iOS)',
+  'vitest.config.ts': 'Configuração de testes unitários e de integração (jsdom)',
+  '.github/workflows/ci-destravafit.yml': 'Rotina CI semanal e por push/PR (typecheck, lint, test, docs:check, build)',
+  '.github/workflows/ios-capacitor-build.yml': 'Workflow macOS para compilar projeto Capacitor no Xcode',
+  '.agents/rules/manter-readme-atualizado.md': 'Regra always-on para atualização automática do README.md',
+  'docs/ARQUITETURA_E_MIDIA.md': 'Detalhes da arquitetura, CDN, FFmpeg e APIs fitness',
+  'docs/GUIA_IOS_CAPACITOR_XCODE.md': 'Guia passo a passo PWA iPhone + Capacitor + Xcode + App Store',
+  'scripts/extra-40-scenes.mjs': 'Cenas biomecânicas dos 40 exercícios extras (21–60)',
+  'scripts/generate-media.mjs': 'Gerador automático dos 60 MP4 H.264, 60 WebP e ícones PWA',
+  'scripts/generate-sql-migration.mjs': 'Gerador da migration SQL a partir do catálogo TypeScript',
+  'scripts/optimize-media.ps1': 'Pipeline FFmpeg para otimizar vídeos novos para 4G/iOS',
+  'scripts/rotina-salvar-git.ps1': 'Rotina de validação, atualização do README, commit e push',
+  'scripts/update-readme-structure.mjs': 'Sincroniza este mapa de arquivos e métricas no README.md',
+  'supabase/migrations/001_initial_schema.sql': 'Schema PostgreSQL/Supabase (tabelas, índices fuzzy, RLS)',
+  'supabase/migrations/002_seed_exercises.sql': 'Seed SQL inicial (5 exercícios + ficha Adaptação Full Body)',
+  'supabase/migrations/003_expand_40_exercises.sql': 'Expansão SQL (+40 exercícios, total 60)',
+  'src/main.tsx': 'Entrada React + registro do Service Worker PWA',
+  'src/vite-env.d.ts': 'Tipagens globais Vite/PWA e import.meta.env',
+  'src/app/App.tsx': 'Roteamento, ErrorBoundary, OfflineBanner e aviso 1º acesso',
+  'src/app/providers/ThemeProvider.tsx': 'Provedor tema Claro/Escuro + <meta theme-color> dinâmico',
+  'src/app/providers/themeContext.ts': 'Contexto e hook useTheme()',
+  'src/data/seedExercises.ts': 'Catálogo principal (20 base + união com 40 extras = 60)',
+  'src/data/seedExercisesExtra.ts': 'Definição dos 40 exercícios adicionais (21–60)',
+  'src/data/seedWorkouts.ts': '3 fichas prontas para iniciantes (Full Body, A e B)',
+  'src/domain/models/exercise.ts': 'Schema Zod e tipos de Exercício, músculos, equipamentos e cautelas',
+  'src/domain/models/workout.ts': 'Schemas Zod de Fichas, Sessão Ativa, Histórico e Cronômetro',
+  'src/domain/repositories/exerciseRepo.ts': 'Repositório híbrido (Local-First + Supabase opcional)',
+  'src/domain/repositories/workoutRepo.ts': 'Persistência local e sincronização opcional de fichas',
+  'src/features/exercises/components/ExecutionGuide.tsx': 'Guia escaneável em 5s (Posição, Passos, Erros, Respiração)',
+  'src/features/exercises/components/ExerciseCard.tsx': 'Card leve com lazy thumbnail e estrela de favorito',
+  'src/features/exercises/components/ExercisePlayer.tsx': 'Player iOS-first (playsinline, 0.5x, Low Power Mode, IntersectionObserver)',
+  'src/features/exercises/components/FilterChips.tsx': 'Chips de filtro por Grupo Muscular e Equipamento',
+  'src/features/exercises/components/SearchBar.tsx': 'Busca instantânea mobile (16px anti-zoom iOS)',
+  'src/features/exercises/hooks/useExerciseSearch.ts': 'Motor de busca normalizada/fuzzy + filtros de nível/favoritos',
+  'src/features/exercises/pages/ExerciseDetailPage.tsx': 'Página de execução do exercício + substitutos inteligentes',
+  'src/features/exercises/pages/HomePage.tsx': 'Tela Inicial / Busca Rápida e atalho do Plano Personalizado',
+  'src/features/exercises/utils/substitutes.ts': 'Algoritmo de sugestão de substitutos (aparelho ocupado)',
+  'src/features/onboarding/SafetyDisclaimerModal.tsx': 'Modal educativo discreto no primeiro acesso',
+  'src/features/onboarding/safetyStorage.ts': 'Persistência da confirmação do aviso de segurança',
+  'src/features/planner/planGenerator.ts': 'Motor gerador de Plano Personalizado por foco, dias e proteções',
+  'src/features/planner/pages/PersonalizedPlanPage.tsx': 'Wizard em 4 passos (/plano) e painel da agenda semanal',
+  'src/features/workouts/components/ActiveExerciseRow.tsx': 'Linha do Modo Treino (séries S1..Sn, carga kg, troca rápida, check)',
+  'src/features/workouts/components/RestTimerBar.tsx': 'Cronômetro resiliente a bloqueio de tela (timestamp real)',
+  'src/features/workouts/components/WorkoutBuilderModal.tsx': 'Criador/Editor de fichas A/B/C com multi-seleção',
+  'src/features/workouts/pages/ActiveWorkoutPage.tsx': 'Modo Treino ativo + Wake Lock + Bottom Sheet de execução/troca',
+  'src/features/workouts/pages/MyWorkoutsPage.tsx': 'Minhas Fichas, treinos prontos, consistência e Backup JSON',
+  'src/features/workouts/store/useWorkoutStore.ts': 'Store Zustand com persistência offline e backup/restore',
+  'src/shared/components/AppErrorBoundary.tsx': 'Captura de erros inesperados com recuperação segura',
+  'src/shared/components/BottomNav.tsx': 'Barra de navegação inferior com safe-area iPhone',
+  'src/shared/components/BottomSheet.tsx': 'Bottom Sheet mobile-first alcançável com uma mão',
+  'src/shared/components/Button.tsx': 'Botão padronizado >= 44x44px (Apple HIG) + haptics',
+  'src/shared/components/OfflineBanner.tsx': 'Indicador discreto de modo offline na academia',
+  'src/shared/components/PwaInstallPrompt.tsx': 'Prompt de instalação PWA para iOS Safari e Android Chrome',
+  'src/shared/platform/nativeBridge.ts': 'Ponte transparente Web <-> Capacitor (Haptics, StatusBar, WakeLock)',
+  'src/shared/platform/supabaseClient.ts': 'Cliente Supabase lazy e resolução de URL CDN',
+  'src/shared/utils/audioBeep.ts': 'Alerta sonoro leve via Web Audio API no fim do descanso',
+  'src/shared/utils/textNormalize.ts': 'Normalização sem acentos e distância de edição (busca fuzzy)',
+  'src/styles/index.css': 'Tokens Tailwind CSS v4, alto contraste, tema escuro e safe-areas',
+  'src/test/appFlow.test.tsx': 'Testes ponta a ponta dos fluxos principais e wizard de plano',
+  'src/test/ExercisePlayer.test.tsx': 'Testes do player iOS (0.5x, Low Power Mode, gif/image)',
+  'src/test/exerciseSearch.test.ts': 'Testes de busca popular, fuzzy e cobertura de filtros',
+  'src/test/planGenerator.test.ts': 'Testes dos 60 exercícios, planos por foco, substitutos e backup',
+  'src/test/setup.ts': 'Setup Vitest + jsdom e mocks de mídia',
+  'src/test/workoutStore.test.ts': 'Testes de fichas, checklist e cronômetro em background',
+};
+
+const DIR_NOTES = {
+  '.agents': 'Customizações e regras do assistente no workspace',
+  '.agents/rules': 'Regras automáticas do projeto',
+  '.github': 'Configurações GitHub',
+  '.github/workflows': 'Rotinas de CI e build iOS (GitHub Actions)',
+  docs: 'Documentação técnica e guias de publicação',
+  ios: 'Projeto nativo iOS gerado pelo Capacitor',
+  public: 'Ativos públicos servidos estaticamente',
+  'public/media': 'Mídias visuais leves dos exercícios',
+  scripts: 'Scripts de mídia, SQL, documentação e rotina Git',
+  src: 'Código-fonte TypeScript/React da aplicação',
+  'src/app': 'Shell da aplicação, rotas e provedores globais',
+  'src/data': 'Catálogo embutido (60 exercícios) e fichas prontas',
+  'src/domain': 'Modelos Zod e contratos de repositório',
+  'src/features': 'Módulos funcionais por domínio',
+  'src/features/exercises': 'Busca, filtros, cards, player iOS e substitutos',
+  'src/features/onboarding': 'Aviso educativo inicial de segurança',
+  'src/features/planner': 'Gerador de Plano Personalizado por foco',
+  'src/features/workouts': 'Montador de fichas, Modo Treino, cronômetro e store',
+  'src/shared': 'Componentes reutilizáveis, ponte nativa e utilitários',
+  'src/styles': 'Design System mobile-first e tokens de contraste',
+  'src/test': 'Suíte de testes automatizados (Vitest)',
+  supabase: 'Infraestrutura de banco opcional na nuvem',
+  'supabase/migrations': 'Migrations SQL com tabelas, busca trigram e RLS',
+};
+
+function toPosix(p) {
+  return p.split(path.sep).join('/');
+}
+
+function countFilesRecursive(absDir) {
+  if (!fs.existsSync(absDir)) return 0;
+  let total = 0;
+  for (const entry of fs.readdirSync(absDir, { withFileTypes: true })) {
+    const full = path.join(absDir, entry.name);
+    if (entry.isDirectory()) {
+      total += countFilesRecursive(full);
+    } else {
+      total += 1;
+    }
+  }
+  return total;
+}
+
+function buildTreeLines(absDir, relDir = '', prefix = '') {
+  const entries = fs
+    .readdirSync(absDir, { withFileTypes: true })
+    .filter((entry) => {
+      if (entry.isDirectory() && IGNORED_DIRS.has(entry.name)) return false;
+      // Ignora arquivos temporários/sistema
+      if (entry.name === 'Thumbs.db' || entry.name === '.DS_Store') return false;
+      return true;
+    })
+    .sort((a, b) => {
+      if (a.isDirectory() !== b.isDirectory()) return a.isDirectory() ? -1 : 1;
+      return a.name.localeCompare(b.name, 'en');
+    });
+
+  const lines = [];
+
+  entries.forEach((entry, index) => {
+    const isLast = index === entries.length - 1;
+    const branch = isLast ? '└── ' : '├── ';
+    const childPrefix = prefix + (isLast ? '    ' : '│   ');
+    const relPath = relDir ? `${relDir}/${entry.name}` : entry.name;
+    const absPath = path.join(absDir, entry.name);
+
+    if (entry.isDirectory()) {
+      const summaryDesc = SUMMARIZED_PATHS.get(relPath);
+      if (summaryDesc) {
+        const count = countFilesRecursive(absPath);
+        lines.push(`${prefix}${branch}${entry.name}/ (${count} arquivo(s): ${summaryDesc})`);
+        return;
+      }
+
+      const dirNote = DIR_NOTES[relPath] ? `  # ${DIR_NOTES[relPath]}` : '';
+      lines.push(`${prefix}${branch}${entry.name}/${dirNote}`);
+      lines.push(...buildTreeLines(absPath, relPath, childPrefix));
+    } else {
+      const fileNote = FILE_NOTES[relPath] ? `  # ${FILE_NOTES[relPath]}` : '';
+      lines.push(`${prefix}${branch}${entry.name}${fileNote}`);
+    }
+  });
+
+  return lines;
+}
+
+function countExercisesInData() {
+  let count = 0;
+  const mainSeed = path.join(ROOT, 'src', 'data', 'seedExercises.ts');
+  const extraSeed = path.join(ROOT, 'src', 'data', 'seedExercisesExtra.ts');
+
+  for (const file of [mainSeed, extraSeed]) {
+    if (!fs.existsSync(file)) continue;
+    const content = fs.readFileSync(file, 'utf8');
+    const matches = content.match(/slug:\s*'/g);
+    if (matches) count += matches.length;
+  }
+  return count;
+}
+
+function generateMetricsSection() {
+  const exerciseCount = countExercisesInData();
+  const videoCount = countFilesRecursive(path.join(ROOT, 'public', 'media', 'videos'));
+  const thumbCount = countFilesRecursive(path.join(ROOT, 'public', 'media', 'thumbs'));
+  const migrationCount = countFilesRecursive(path.join(ROOT, 'supabase', 'migrations'));
+  const testFileCount = countFilesRecursive(path.join(ROOT, 'src', 'test')) - 1; // exclui setup.ts
+
+  return [
+    '| Métrica do Projeto | Valor Atual |',
+    '| :--- | :--- |',
+    `| **Exercícios no catálogo** | **${exerciseCount} exercícios** (todos os 6 grupos musculares e 4 equipamentos) |`,
+    `| **Mídias otimizadas em loop** | **${videoCount} vídeos MP4 H.264** + **${thumbCount} thumbnails WebP** |`,
+    `| **Migrations SQL (Supabase)** | **${migrationCount} arquivos** em \`supabase/migrations/\` |`,
+    `| **Suítes de teste (Vitest)** | **${Math.max(1, testFileCount)} suítes automatizadas** em \`src/test/\` |`,
+    `| **Plataformas suportadas** | Web Mobile-First + PWA (iOS/Android) + App iOS nativo (Capacitor 7) |`,
+  ].join('\n');
+}
+
+function generateStructureSection() {
+  const treeLines = buildTreeLines(ROOT);
+  return ['```text', 'DestravaFIT/', ...treeLines, '```'].join('\n');
+}
+
+function replaceBlock(content, markerName, newBody) {
+  const startTag = `<!-- ${markerName}:START -->`;
+  const endTag = `<!-- ${markerName}:END -->`;
+  const startIdx = content.indexOf(startTag);
+  const endIdx = content.indexOf(endTag);
+
+  if (startIdx === -1 || endIdx === -1 || endIdx < startIdx) {
+    throw new Error(`Marcadores ${startTag} / ${endTag} não encontrados em README.md.`);
+  }
+
+  const before = content.slice(0, startIdx + startTag.length);
+  const after = content.slice(endIdx);
+  return `${before}\n${newBody}\n${after}`;
+}
+
+function main() {
+  if (!fs.existsSync(README_PATH)) {
+    throw new Error('README.md não encontrado na raiz do projeto.');
+  }
+
+  const original = fs.readFileSync(README_PATH, 'utf8');
+  let updated = replaceBlock(original, 'AUTO-METRICS', generateMetricsSection());
+  updated = replaceBlock(updated, 'AUTO-STRUCTURE', generateStructureSection());
+
+  if (CHECK_ONLY) {
+    if (original !== updated) {
+      console.error(
+        'ERRO: README.md está desatualizado em relação à estrutura do projeto. Execute: npm run docs:sync',
+      );
+      process.exit(1);
+    }
+    console.log('OK: README.md está 100% sincronizado com a estrutura do projeto.');
+    return;
+  }
+
+  if (original !== updated) {
+    fs.writeFileSync(README_PATH, updated, 'utf8');
+    console.log('README.md atualizado automaticamente com a estrutura e métricas atuais.');
+  } else {
+    console.log('README.md já está sincronizado com a estrutura atual.');
+  }
+}
+
+main();

@@ -13,6 +13,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "media:generate": "node scripts/generate-media.mjs",
+    "docs:sync": "node scripts/update-readme-structure.mjs",
+    "docs:check": "node scripts/update-readme-structure.mjs --check",
     "git:salvar": "powershell -ExecutionPolicy Bypass -File scripts/rotina-salvar-git.ps1",
     "cap:sync": "npx cap sync ios",
     "build:ios": "npm run build && npx cap sync ios"
