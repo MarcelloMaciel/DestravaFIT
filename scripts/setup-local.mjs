@@ -70,14 +70,14 @@ function main() {
     );
   }
 
-  // 4. Verificar mídias otimizadas (60 vídeos MP4, 60 thumbnails WebP e 4 ícones PWA)
+  // 4. Verificar mídias otimizadas (90 vídeos MP4, 90 thumbnails WebP e 4 ícones PWA)
   const videos = countFiles('public/media/videos', '.mp4');
   const thumbs = countFiles('public/media/thumbs', '.webp');
   const icons = countFiles('public/icons', '.png');
 
-  if (videos < 60 || thumbs < 60 || icons < 4) {
+  if (videos < 90 || thumbs < 90 || icons < 4) {
     console.log(
-      `[INFO] Mídias incompletas (${videos}/60 MP4, ${thumbs}/60 WebP, ${icons}/4 ícones). Gerando automaticamente...`,
+      `[INFO] Mídias incompletas (${videos}/90 MP4, ${thumbs}/90 WebP, ${icons}/4 ícones). Gerando automaticamente...`,
     );
     runStep('Gerando mídias ausentes', process.execPath, ['scripts/generate-media.mjs']);
   } else {

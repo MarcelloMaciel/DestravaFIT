@@ -1,5 +1,11 @@
-import { SEED_EXERCISES } from '@/data/seedExercises';
-import { ExerciseSchema, type Exercise } from '@/domain/models/exercise';
+import { SEED_EXERCISES, SEED_EXERCISES_BY_SLUG } from '@/data/seedExercises';
+import {
+  ExerciseSchema,
+  inferDefaultCategory,
+  inferDefaultSpecificMuscles,
+  type Exercise,
+  type SpecificMuscleId,
+} from '@/domain/models/exercise';
 import { getSupabaseClient } from '@/shared/platform/supabaseClient';
 
 interface SupabaseExerciseRow {
@@ -8,10 +14,15 @@ interface SupabaseExerciseRow {
   name: string;
   popular_names: string[] | null;
   muscle_group: Exercise['muscleGroup'];
+  category?: Exercise['category'] | null;
+  specific_muscles?: SpecificMuscleId[] | null;
   primary_muscle: string;
   secondary_muscles: string[] | null;
   equipment: Exercise['equipment'];
   difficulty: Exercise['difficulty'];
+  function_objective?: string | null;
+  recommended_sets?: number | null;
+  recommended_reps?: string | null;
   media_url: string;
   media_url_fallback: string | null;
   thumbnail_url: string;
@@ -25,16 +36,34 @@ interface SupabaseExerciseRow {
 }
 
 function mapRowToExercise(row: SupabaseExerciseRow): Exercise {
+  const localSeed = SEED_EXERCISES_BY_SLUG[row.slug];
+  const category =
+    row.category ?? localSeed?.category ?? inferDefaultCategory(row.muscle_group, row.primary_muscle);
+  const specificMuscles =
+    row.specific_muscles && row.specific_muscles.length > 0
+      ? row.specific_muscles
+      : localSeed?.specificMuscles ?? inferDefaultSpecificMuscles(category, row.primary_muscle);
+
   return ExerciseSchema.parse({
     id: row.id,
     slug: row.slug,
     name: row.name,
     popularNames: row.popular_names ?? [],
     muscleGroup: row.muscle_group,
+    category,
+    specificMuscles,
     primaryMuscle: row.primary_muscle,
     secondaryMuscles: row.secondary_muscles ?? [],
     equipment: row.equipment,
     difficulty: row.difficulty,
+    functionObjective:
+      row.function_objective ??
+      localSeed?.functionObjective ??
+      `Fortalecer ${row.primary_muscle} com controle postural e execução segura.`,
+    recommendedSets: row.recommended_sets ?? localSeed?.recommendedSets ?? 3,
+    recommendedReps: row.recommended_reps ?? localSeed?.recommendedReps ?? '10-12',
+    jointCaution: localSeed?.jointCaution ?? [],
+    movementPattern: localSeed?.movementPattern ?? 'isolado',
     mediaUrl: row.media_url,
     mediaUrlFallback: row.media_url_fallback ?? undefined,
     thumbnailUrl: row.thumbnail_url,

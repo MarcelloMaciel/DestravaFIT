@@ -1,5 +1,14 @@
-import { ExerciseSchema, type Exercise, type JointConcern, type MovementPattern } from '@/domain/models/exercise';
+import {
+  ExerciseSchema,
+  inferDefaultCategory,
+  inferDefaultSpecificMuscles,
+  type Exercise,
+  type JointConcern,
+  type MovementPattern,
+} from '@/domain/models/exercise';
+import { EXISTING_EXERCISES_ENRICHMENT } from './existingExerciseEnrichment';
 import { EXTRA_40_EXERCISES } from './seedExercisesExtra';
+import { NEW_30_EXERCISES } from './seedExercisesNew30';
 
 const BASE_METADATA_ENRICHMENT: Record<
   string,
@@ -27,7 +36,16 @@ const BASE_METADATA_ENRICHMENT: Record<
   'abdominal-supra-solo': { jointCaution: [], movementPattern: 'core' },
 };
 
-const RAW_EXERCISES: Omit<Exercise, 'jointCaution' | 'movementPattern'>[] = [
+const RAW_EXERCISES: Omit<
+  Exercise,
+  | 'jointCaution'
+  | 'movementPattern'
+  | 'category'
+  | 'specificMuscles'
+  | 'functionObjective'
+  | 'recommendedSets'
+  | 'recommendedReps'
+>[] = [
   {
     id: '11111111-1111-4111-8111-000000000001',
     slug: 'agachamento-livre',
@@ -613,16 +631,41 @@ const RAW_EXERCISES: Omit<Exercise, 'jointCaution' | 'movementPattern'>[] = [
   },
 ];
 
-// Combina os 20 exercícios base + os 40 novos (60 no total) e valida tudo via Zod (fail-fast)
+function enrichLegacyExercise<
+  T extends {
+    slug: string;
+    muscleGroup: Exercise['muscleGroup'];
+    primaryMuscle: string;
+    jointCaution?: JointConcern[];
+    movementPattern?: MovementPattern;
+  },
+>(item: T): Exercise {
+  const baseExtra = BASE_METADATA_ENRICHMENT[item.slug];
+  const enriched = EXISTING_EXERCISES_ENRICHMENT[item.slug];
+  const category =
+    enriched?.category ?? inferDefaultCategory(item.muscleGroup, item.primaryMuscle);
+  const specificMuscles =
+    enriched?.specificMuscles ?? inferDefaultSpecificMuscles(category, item.primaryMuscle);
+
+  return ExerciseSchema.parse({
+    ...item,
+    jointCaution: item.jointCaution ?? baseExtra?.jointCaution ?? [],
+    movementPattern: item.movementPattern ?? baseExtra?.movementPattern ?? 'isolado',
+    category,
+    specificMuscles,
+    functionObjective:
+      enriched?.functionObjective ??
+      `Fortalecer ${item.primaryMuscle} com controle postural e execução segura.`,
+    recommendedSets: enriched?.recommendedSets ?? 3,
+    recommendedReps: enriched?.recommendedReps ?? '10-12',
+  });
+}
+
+// Combina os 20 exercícios base + 40 extras preservados + 30 novos inéditos (90 no total)
 export const SEED_EXERCISES: Exercise[] = [
-  ...RAW_EXERCISES.map((item) => {
-    const extra = BASE_METADATA_ENRICHMENT[item.slug] ?? {
-      jointCaution: [],
-      movementPattern: 'isolado' as MovementPattern,
-    };
-    return ExerciseSchema.parse({ ...item, ...extra });
-  }),
-  ...EXTRA_40_EXERCISES.map((item) => ExerciseSchema.parse(item)),
+  ...RAW_EXERCISES.map((item) => enrichLegacyExercise(item)),
+  ...EXTRA_40_EXERCISES.map((item) => enrichLegacyExercise(item)),
+  ...NEW_30_EXERCISES.map((item) => ExerciseSchema.parse(item)),
 ];
 
 export const SEED_EXERCISES_BY_ID: Record<string, Exercise> = Object.fromEntries(

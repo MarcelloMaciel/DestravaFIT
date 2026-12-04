@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ChevronRight,
@@ -14,14 +14,16 @@ import {
 import { useTheme } from '@/app/providers/themeContext';
 import { SEED_EXERCISES } from '@/data/seedExercises';
 import {
-  DIFFICULTIES,
-  DIFFICULTY_META,
+  EXERCISE_CATEGORY_META,
+  SPECIFIC_MUSCLE_META,
   type Difficulty,
   type Equipment,
-  type MuscleGroup,
+  type ExerciseCategory,
+  type SpecificMuscleId,
 } from '@/domain/models/exercise';
 import { ExerciseCard } from '@/features/exercises/components/ExerciseCard';
 import { FilterChips } from '@/features/exercises/components/FilterChips';
+import { MuscleGroupsSection } from '@/features/exercises/components/MuscleGroupsSection';
 import { SearchBar } from '@/features/exercises/components/SearchBar';
 import { useExerciseSearch } from '@/features/exercises/hooks/useExerciseSearch';
 import { useWorkoutStore } from '@/features/workouts/store/useWorkoutStore';
@@ -40,14 +42,43 @@ export function HomePage({ onOpenSafetyInfo }: HomePageProps) {
   const favoriteIds = useWorkoutStore((s) => s.favoriteExerciseIds);
 
   const [query, setQuery] = useState('');
-  const [selectedMuscle, setSelectedMuscle] = useState<MuscleGroup | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<ExerciseCategory | null>(null);
+  const [selectedSpecificMuscle, setSelectedSpecificMuscle] =
+    useState<SpecificMuscleId | null>(null);
   const [selectedEquipment, setSelectedEquipment] = useState<Equipment | null>(null);
   const [selectedDifficulty, setSelectedDifficulty] = useState<Difficulty | null>(null);
   const [onlyFavorites, setOnlyFavorites] = useState(false);
 
+  const catalogListRef = useRef<HTMLDivElement | null>(null);
+
+  const handleSelectCategory = (
+    category: ExerciseCategory | null,
+    scrollToList = false,
+  ) => {
+    setSelectedCategory(category);
+    if (
+      category &&
+      selectedSpecificMuscle &&
+      SPECIFIC_MUSCLE_META[selectedSpecificMuscle].category !== category
+    ) {
+      setSelectedSpecificMuscle(null);
+    }
+    if (scrollToList && catalogListRef.current?.scrollIntoView) {
+      catalogListRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  const handleSelectSpecificMuscle = (muscle: SpecificMuscleId | null) => {
+    setSelectedSpecificMuscle(muscle);
+    if (muscle) {
+      setSelectedCategory(SPECIFIC_MUSCLE_META[muscle].category);
+    }
+  };
+
   const filteredExercises = useExerciseSearch(SEED_EXERCISES, {
     query,
-    muscleGroup: selectedMuscle,
+    category: selectedCategory,
+    specificMuscle: selectedSpecificMuscle,
     equipment: selectedEquipment,
     difficulty: selectedDifficulty,
     onlyFavorites,
@@ -55,12 +86,18 @@ export function HomePage({ onOpenSafetyInfo }: HomePageProps) {
   });
 
   const hasFilters = Boolean(
-    query.trim() || selectedMuscle || selectedEquipment || selectedDifficulty || onlyFavorites,
+    query.trim() ||
+      selectedCategory ||
+      selectedSpecificMuscle ||
+      selectedEquipment ||
+      selectedDifficulty ||
+      onlyFavorites,
   );
 
   const clearAllFilters = () => {
     setQuery('');
-    setSelectedMuscle(null);
+    setSelectedCategory(null);
+    setSelectedSpecificMuscle(null);
     setSelectedEquipment(null);
     setSelectedDifficulty(null);
     setOnlyFavorites(false);
@@ -158,18 +195,34 @@ export function HomePage({ onOpenSafetyInfo }: HomePageProps) {
         <PwaInstallPrompt />
       </section>
 
-      {/* Busca instantânea + Filtros visuais */}
-      <section className="sticky top-0 z-20 -mx-4 mb-4 space-y-3 border-b border-[var(--border-subtle)]/70 bg-[var(--bg-app)]/95 px-4 pt-1 pb-3 backdrop-blur-md">
+      {/* Seção dedicada: Grupos Musculares (4 categorias + funções + quantidade) */}
+      <MuscleGroupsSection
+        exercises={SEED_EXERCISES}
+        selectedCategory={selectedCategory}
+        selectedSpecificMuscle={selectedSpecificMuscle}
+        onSelectCategory={handleSelectCategory}
+        onSelectSpecificMuscle={handleSelectSpecificMuscle}
+      />
+
+      {/* Busca instantânea (fixa no topo ao rolar) */}
+      <div className="sticky top-0 z-20 -mx-4 mb-3 border-b border-[var(--border-subtle)]/70 bg-[var(--bg-app)]/95 px-4 pt-1 pb-3 backdrop-blur-md">
         <SearchBar value={query} onChange={setQuery} />
+      </div>
+
+      {/* Filtros completos: Categoria Muscular, Músculo Específico, Equipamento, Nível e Favoritos */}
+      <section className="mb-4 space-y-2.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 shadow-xs">
         <FilterChips
-          selectedMuscle={selectedMuscle}
-          onSelectMuscle={setSelectedMuscle}
+          selectedCategory={selectedCategory}
+          onSelectCategory={(cat) => handleSelectCategory(cat, false)}
+          selectedSpecificMuscle={selectedSpecificMuscle}
+          onSelectSpecificMuscle={handleSelectSpecificMuscle}
           selectedEquipment={selectedEquipment}
           onSelectEquipment={setSelectedEquipment}
+          selectedDifficulty={selectedDifficulty}
+          onSelectDifficulty={setSelectedDifficulty}
         />
 
-        {/* Linha rápida: Favoritos + Nível */}
-        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
+        <div className="flex items-center justify-between gap-2 border-t border-[var(--border-subtle)]/70 pt-2.5">
           <button
             type="button"
             aria-pressed={onlyFavorites}
@@ -180,53 +233,39 @@ export function HomePage({ onOpenSafetyInfo }: HomePageProps) {
             className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-colors cursor-pointer ${
               onlyFavorites
                 ? 'border-amber-500 bg-amber-500 text-slate-950'
-                : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
+                : 'border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] text-[var(--text-secondary)]'
             }`}
           >
             <Star className={`h-3.5 w-3.5 ${onlyFavorites ? 'fill-current' : ''}`} />
             Favoritos{favoriteIds.length > 0 ? ` (${favoriteIds.length})` : ''}
           </button>
 
-          {DIFFICULTIES.map((diff) => {
-            const active = selectedDifficulty === diff;
-            return (
-              <button
-                key={diff}
-                type="button"
-                aria-pressed={active}
-                onClick={() => {
-                  void triggerHapticTap();
-                  setSelectedDifficulty(active ? null : diff);
-                }}
-                className={`min-h-[38px] shrink-0 rounded-full border px-3 text-xs font-bold transition-colors cursor-pointer ${
-                  active
-                    ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-contrast)]'
-                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
-                }`}
-              >
-                {DIFFICULTY_META[diff].label}
-              </button>
-            );
-          })}
+          {hasFilters && (
+            <button
+              type="button"
+              onClick={clearAllFilters}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold text-[var(--accent)] hover:bg-[var(--bg-surface-muted)] cursor-pointer"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Limpar filtros
+            </button>
+          )}
         </div>
       </section>
 
-      {/* Contador de resultados + botão limpar */}
-      <div className="mb-3 flex items-center justify-between gap-2">
+      {/* Contador de resultados + indicador da categoria/músculo selecionado */}
+      <div
+        ref={catalogListRef}
+        className="mb-3 flex flex-wrap items-center justify-between gap-2 scroll-mt-20"
+      >
         <p className="text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">
           {filteredExercises.length}{' '}
           {filteredExercises.length === 1 ? 'exercício encontrado' : 'exercícios encontrados'}
+          {selectedCategory ? ` · ${EXERCISE_CATEGORY_META[selectedCategory].code}` : ''}
+          {selectedSpecificMuscle
+            ? ` · ${SPECIFIC_MUSCLE_META[selectedSpecificMuscle].shortLabel}`
+            : ''}
         </p>
-        {hasFilters && (
-          <button
-            type="button"
-            onClick={clearAllFilters}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold text-[var(--accent)] hover:bg-[var(--bg-surface-muted)] cursor-pointer"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            Limpar filtros
-          </button>
-        )}
       </div>
 
       {/* Lista de exercícios */}

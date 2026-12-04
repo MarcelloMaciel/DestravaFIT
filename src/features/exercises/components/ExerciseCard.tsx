@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom';
 import { ChevronRight, Play, Star } from 'lucide-react';
 import {
+  DIFFICULTY_META,
   EQUIPMENT_META,
-  MUSCLE_GROUP_META,
+  EXERCISE_CATEGORY_META,
   type Exercise,
 } from '@/domain/models/exercise';
 import { useWorkoutStore } from '@/features/workouts/store/useWorkoutStore';
@@ -17,21 +18,22 @@ export function ExerciseCard({ exercise }: ExerciseCardProps) {
   const isFavorite = useWorkoutStore((s) => s.favoriteExerciseIds.includes(exercise.id));
   const toggleFavorite = useWorkoutStore((s) => s.toggleFavoriteExercise);
 
-  const muscleMeta = MUSCLE_GROUP_META[exercise.muscleGroup];
+  const categoryMeta = EXERCISE_CATEGORY_META[exercise.category];
   const equipmentMeta = EQUIPMENT_META[exercise.equipment];
+  const difficultyMeta = DIFFICULTY_META[exercise.difficulty];
   const mainAlias = exercise.popularNames[0];
 
   return (
-    <div className="group relative flex min-h-[96px] items-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xs transition-all hover:border-[var(--accent)]">
+    <div className="group relative flex min-h-[104px] items-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xs transition-all hover:border-[var(--accent)]">
       <Link
         to={`/exercicio/${exercise.slug}`}
         className="flex min-w-0 flex-1 items-center gap-3.5 p-2.5 pr-1 active:scale-[0.99]"
       >
-        {/* Miniatura leve com lazy loading para proteger redes 4G e celulares antigos */}
+        {/* Miniatura ilustrativa leve com lazy loading */}
         <div className="relative aspect-[4/3] w-24 shrink-0 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-slate-200 dark:bg-slate-800">
           <img
             src={resolveMediaUrl(exercise.thumbnailUrl)}
-            alt={`Demonstração de ${exercise.name}`}
+            alt={`Ilustração de ${exercise.name}`}
             loading="lazy"
             decoding="async"
             className="h-full w-full object-cover"
@@ -51,19 +53,24 @@ export function ExerciseCard({ exercise }: ExerciseCardProps) {
           <h3 className="line-clamp-2 text-base font-bold leading-snug text-[var(--text-primary)]">
             {exercise.name}
           </h3>
-          {mainAlias && (
-            <p className="mt-0.5 truncate text-xs font-medium text-[var(--text-muted)]">
-              Também chamado de &ldquo;{mainAlias}&rdquo;
-            </p>
-          )}
+          <p className="mt-0.5 truncate text-xs font-semibold text-[var(--text-secondary)]">
+            {exercise.primaryMuscle}
+            {mainAlias ? ` · "${mainAlias}"` : ''}
+          </p>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <span
-              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${muscleMeta.accentClass}`}
+              className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-extrabold ${categoryMeta.badgeClass}`}
             >
-              {muscleMeta.label}
+              {categoryMeta.code}
             </span>
-            <span className="inline-flex items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)]">
+            <span className="inline-flex items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)]">
               {equipmentMeta.label}
+            </span>
+            <span className="inline-flex items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-muted)]">
+              {difficultyMeta.label}
+            </span>
+            <span className="inline-flex items-center rounded-full bg-[var(--accent)]/12 px-2 py-0.5 text-[11px] font-bold text-[var(--accent)]">
+              {exercise.recommendedSets}×{exercise.recommendedReps}
             </span>
           </div>
         </div>

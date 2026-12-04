@@ -13,6 +13,7 @@ import { SEED_EXERCISES, SEED_EXERCISES_BY_SLUG } from '@/data/seedExercises';
 import {
   DIFFICULTY_META,
   EQUIPMENT_META,
+  EXERCISE_CATEGORY_META,
   MUSCLE_GROUP_META,
 } from '@/domain/models/exercise';
 import { ExecutionGuide } from '@/features/exercises/components/ExecutionGuide';
@@ -61,12 +62,16 @@ export function ExerciseDetailPage() {
     );
   }
 
+  const categoryMeta = EXERCISE_CATEGORY_META[exercise.category];
   const muscleMeta = MUSCLE_GROUP_META[exercise.muscleGroup];
   const equipmentMeta = EQUIPMENT_META[exercise.equipment];
   const isFavorite = favoriteIds.includes(exercise.id);
 
   const handleAddExisting = (workoutId: string, workoutName: string) => {
-    addExerciseToWorkout(workoutId, exercise.id);
+    addExerciseToWorkout(workoutId, exercise.id, {
+      sets: exercise.recommendedSets,
+      reps: exercise.recommendedReps,
+    });
     void triggerHapticSuccess();
     setAddedFeedback(`Adicionado em "${workoutName}"`);
     setPickerOpen(false);
@@ -76,7 +81,10 @@ export function ExerciseDetailPage() {
   const handleCreateAndAdd = () => {
     const name = newWorkoutName.trim() || 'Treino A';
     const created = createWorkout(name, 'Ficha personalizada');
-    addExerciseToWorkout(created.id, exercise.id);
+    addExerciseToWorkout(created.id, exercise.id, {
+      sets: exercise.recommendedSets,
+      reps: exercise.recommendedReps,
+    });
     void triggerHapticSuccess();
     setNewWorkoutName('');
     setAddedFeedback(`Criado "${created.name}" com este exercício`);
@@ -103,6 +111,11 @@ export function ExerciseDetailPage() {
             {exercise.name}
           </h1>
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
+            <span
+              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-extrabold ${categoryMeta.badgeClass}`}
+            >
+              {categoryMeta.code}
+            </span>
             <span
               className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold ${muscleMeta.accentClass}`}
             >

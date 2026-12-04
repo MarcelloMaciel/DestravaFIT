@@ -59,8 +59,9 @@ const FILE_NOTES = {
   'docs/ARQUITETURA_E_MIDIA.md': 'Detalhes da arquitetura, CDN, FFmpeg e APIs fitness',
   'docs/GUIA_IOS_CAPACITOR_XCODE.md': 'Guia passo a passo PWA iPhone + Capacitor + Xcode + App Store',
   'scripts/extra-40-scenes.mjs': 'Cenas biomecânicas dos 40 exercícios extras (21–60)',
-  'scripts/generate-media.mjs': 'Gerador automático dos 60 MP4 H.264, 60 WebP e ícones PWA',
+  'scripts/generate-media.mjs': 'Gerador automático dos 90 MP4 H.264, 90 WebP e ícones PWA',
   'scripts/generate-sql-migration.mjs': 'Gerador da migration SQL a partir do catálogo TypeScript',
+  'scripts/new-30-scenes.mjs': 'Cenas biomecânicas dos 30 novos exercícios (61–90)',
   'scripts/optimize-media.ps1': 'Pipeline FFmpeg para otimizar vídeos novos para 4G/iOS',
   'scripts/rotina-salvar-git.ps1': 'Rotina de validação, atualização do README, commit e push',
   'scripts/setup-local.mjs': 'Diagnóstico e preparação automática do ambiente local (.env, FFmpeg, mídias e typecheck)',
@@ -68,26 +69,30 @@ const FILE_NOTES = {
   'supabase/migrations/001_initial_schema.sql': 'Schema PostgreSQL/Supabase (tabelas, índices fuzzy, RLS)',
   'supabase/migrations/002_seed_exercises.sql': 'Seed SQL inicial (5 exercícios + ficha Adaptação Full Body)',
   'supabase/migrations/003_expand_40_exercises.sql': 'Expansão SQL (+40 exercícios, total 60)',
+  'supabase/migrations/004_categories_and_30_exercises.sql': 'Categorias PUSH/PULL/LEGS/CORE, músculos específicos e +30 exercícios (total 90)',
   'src/main.tsx': 'Entrada React + registro do Service Worker PWA',
   'src/vite-env.d.ts': 'Tipagens globais Vite/PWA e import.meta.env',
   'src/app/App.tsx': 'Roteamento, ErrorBoundary, OfflineBanner e aviso 1º acesso',
   'src/app/providers/ThemeProvider.tsx': 'Provedor tema Claro/Escuro + <meta theme-color> dinâmico',
   'src/app/providers/themeContext.ts': 'Contexto e hook useTheme()',
-  'src/data/seedExercises.ts': 'Catálogo principal (20 base + união com 40 extras = 60)',
-  'src/data/seedExercisesExtra.ts': 'Definição dos 40 exercícios adicionais (21–60)',
+  'src/data/existingExerciseEnrichment.ts': 'Enriquecimento dos 60 exercícios preservados (categoria, função e prescrição)',
+  'src/data/seedExercises.ts': 'Catálogo principal (20 base + 40 extras + 30 novos = 90 exercícios)',
+  'src/data/seedExercisesExtra.ts': 'Definição dos 40 exercícios adicionais preservados (21–60)',
+  'src/data/seedExercisesNew30.ts': 'Definição dos 30 novos exercícios (8 PUSH, 8 PULL, 8 LEGS, 6 CORE)',
   'src/data/seedWorkouts.ts': '3 fichas prontas para iniciantes (Full Body, A e B)',
-  'src/domain/models/exercise.ts': 'Schema Zod e tipos de Exercício, músculos, equipamentos e cautelas',
+  'src/domain/models/exercise.ts': 'Schema Zod, categorias PUSH/PULL/LEGS/CORE, 18 músculos e funções musculares',
   'src/domain/models/workout.ts': 'Schemas Zod de Fichas, Sessão Ativa, Histórico e Cronômetro',
   'src/domain/repositories/exerciseRepo.ts': 'Repositório híbrido (Local-First + Supabase opcional)',
   'src/domain/repositories/workoutRepo.ts': 'Persistência local e sincronização opcional de fichas',
-  'src/features/exercises/components/ExecutionGuide.tsx': 'Guia escaneável em 5s (Posição, Passos, Erros, Respiração)',
-  'src/features/exercises/components/ExerciseCard.tsx': 'Card leve com lazy thumbnail e estrela de favorito',
+  'src/features/exercises/components/ExecutionGuide.tsx': 'Guia escaneável com função/objetivo, séries/reps e passos',
+  'src/features/exercises/components/ExerciseCard.tsx': 'Card leve com thumbnail, categoria, dificuldade e séries/reps',
   'src/features/exercises/components/ExercisePlayer.tsx': 'Player iOS-first (playsinline, 0.5x, Low Power Mode, IntersectionObserver)',
-  'src/features/exercises/components/FilterChips.tsx': 'Chips de filtro por Grupo Muscular e Equipamento',
+  'src/features/exercises/components/FilterChips.tsx': 'Filtros por Categoria Muscular, Músculo Específico, Equipamento e Nível',
+  'src/features/exercises/components/MuscleGroupsSection.tsx': 'Seção Grupos Musculares (4 cards PUSH/PULL/LEGS/CORE + funções musculares)',
   'src/features/exercises/components/SearchBar.tsx': 'Busca instantânea mobile (16px anti-zoom iOS)',
-  'src/features/exercises/hooks/useExerciseSearch.ts': 'Motor de busca normalizada/fuzzy + filtros de nível/favoritos',
+  'src/features/exercises/hooks/useExerciseSearch.ts': 'Motor de busca normalizada/fuzzy + filtros por categoria/músculo/nível',
   'src/features/exercises/pages/ExerciseDetailPage.tsx': 'Página de execução do exercício + substitutos inteligentes',
-  'src/features/exercises/pages/HomePage.tsx': 'Tela Inicial / Busca Rápida e atalho do Plano Personalizado',
+  'src/features/exercises/pages/HomePage.tsx': 'Tela Inicial com Grupos Musculares, Busca e Filtros',
   'src/features/exercises/utils/substitutes.ts': 'Algoritmo de sugestão de substitutos (aparelho ocupado)',
   'src/features/onboarding/SafetyDisclaimerModal.tsx': 'Modal educativo discreto no primeiro acesso',
   'src/features/onboarding/safetyStorage.ts': 'Persistência da confirmação do aviso de segurança',
@@ -110,10 +115,10 @@ const FILE_NOTES = {
   'src/shared/utils/audioBeep.ts': 'Alerta sonoro leve via Web Audio API no fim do descanso',
   'src/shared/utils/textNormalize.ts': 'Normalização sem acentos e distância de edição (busca fuzzy)',
   'src/styles/index.css': 'Tokens Tailwind CSS v4, alto contraste, tema escuro e safe-areas',
-  'src/test/appFlow.test.tsx': 'Testes ponta a ponta dos fluxos principais e wizard de plano',
+  'src/test/appFlow.test.tsx': 'Testes ponta a ponta dos fluxos principais, grupos musculares e wizard',
   'src/test/ExercisePlayer.test.tsx': 'Testes do player iOS (0.5x, Low Power Mode, gif/image)',
-  'src/test/exerciseSearch.test.ts': 'Testes de busca popular, fuzzy e cobertura de filtros',
-  'src/test/planGenerator.test.ts': 'Testes dos 60 exercícios, planos por foco, substitutos e backup',
+  'src/test/exerciseSearch.test.ts': 'Testes de busca popular, fuzzy, categorias e músculos específicos',
+  'src/test/planGenerator.test.ts': 'Testes dos 90 exercícios, planos por foco, substitutos e backup',
   'src/test/setup.ts': 'Setup Vitest + jsdom e mocks de mídia',
   'src/test/workoutStore.test.ts': 'Testes de fichas, checklist e cronômetro em background',
 };
@@ -218,8 +223,9 @@ function countExercisesInData() {
   let count = 0;
   const mainSeed = path.join(ROOT, 'src', 'data', 'seedExercises.ts');
   const extraSeed = path.join(ROOT, 'src', 'data', 'seedExercisesExtra.ts');
+  const new30Seed = path.join(ROOT, 'src', 'data', 'seedExercisesNew30.ts');
 
-  for (const file of [mainSeed, extraSeed]) {
+  for (const file of [mainSeed, extraSeed, new30Seed]) {
     if (!fs.existsSync(file)) continue;
     const content = fs.readFileSync(file, 'utf8');
     const matches = content.match(/slug:\s*'/g);
@@ -238,7 +244,7 @@ function generateMetricsSection() {
   return [
     '| Métrica do Projeto | Valor Atual |',
     '| :--- | :--- |',
-    `| **Exercícios no catálogo** | **${exerciseCount} exercícios** (todos os 6 grupos musculares e 4 equipamentos) |`,
+    `| **Exercícios no catálogo** | **${exerciseCount} exercícios** (4 categorias PUSH/PULL/LEGS/CORE, 18 músculos e 4 equipamentos) |`,
     `| **Mídias otimizadas em loop** | **${videoCount} vídeos MP4 H.264** + **${thumbCount} thumbnails WebP** |`,
     `| **Migrations SQL (Supabase)** | **${migrationCount} arquivos** em \`supabase/migrations/\` |`,
     `| **Suítes de teste (Vitest)** | **${Math.max(1, testFileCount)} suítes automatizadas** em \`src/test/\` |`,

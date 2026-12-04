@@ -11,9 +11,9 @@ O **DestravaFIT** foi projetado para eliminar a fricção de quem está começan
 <!-- AUTO-METRICS:START -->
 | Métrica do Projeto | Valor Atual |
 | :--- | :--- |
-| **Exercícios no catálogo** | **60 exercícios** (todos os 6 grupos musculares e 4 equipamentos) |
-| **Mídias otimizadas em loop** | **60 vídeos MP4 H.264** + **60 thumbnails WebP** |
-| **Migrations SQL (Supabase)** | **3 arquivos** em `supabase/migrations/` |
+| **Exercícios no catálogo** | **90 exercícios** (4 categorias PUSH/PULL/LEGS/CORE, 18 músculos e 4 equipamentos) |
+| **Mídias otimizadas em loop** | **90 vídeos MP4 H.264** + **90 thumbnails WebP** |
+| **Migrations SQL (Supabase)** | **4 arquivos** em `supabase/migrations/` |
 | **Suítes de teste (Vitest)** | **5 suítes automatizadas** em `src/test/` |
 | **Plataformas suportadas** | Web Mobile-First + PWA (iOS/Android) + App iOS nativo (Capacitor 7) |
 <!-- AUTO-METRICS:END -->
@@ -22,15 +22,16 @@ O **DestravaFIT** foi projetado para eliminar a fricção de quem está começan
 
 ## Principais Funcionalidades
 
-### 1. Catálogo Visual e Busca Tolerante (`HomePage`)
-- **60 exercícios essenciais** em português cobrindo **Peito (10)**, **Costas (11)**, **Pernas & Glúteos (15)**, **Ombros (8)**, **Braços (9)** e **Abdômen/Core (7)** nos 4 equipamentos (**Peso corporal**, **Halteres**, **Máquinas** e **Barra**).
-- **Busca tolerante a nomes populares e erros de digitação** (*"puxada frente"*, *"serrote"*, *"peck deck"*, *"hip thrust"*, *"agachamnto"*), combinada com filtros de **Grupo Muscular**, **Equipamento**, **Nível** (`Iniciante`, `Intermediário`, `Avançado`) e **Favoritos**.
+### 1. Grupos Musculares (PUSH, PULL, LEGS e CORE) & Catálogo Visual (`HomePage`)
+- **Seção dedicada "Grupos Musculares"** com 4 cards funcionais (**A. Membros Superiores — Empurrar (`PUSH`)**, **B. Membros Superiores — Puxar (`PULL`)**, **C. Membros Inferiores (`LEGS`)** e **D. Core (`CORE`)**), exibindo descrição da função, lista dos músculos pertencentes (18 regiões musculares no total), explicação anatômica de cada músculo e quantidade de exercícios.
+- **90 exercícios em português** (60 originais preservados + 30 novos complementares: 8 PUSH, 8 PULL, 8 LEGS com *Stiff com Barra* e 6 CORE) nos 4 equipamentos (**Peso corporal**, **Halteres**, **Máquinas** e **Barra**).
+- **Busca tolerante a nomes populares e erros de digitação** (*"puxada frente"*, *"serrote"*, *"peck deck"*, *"hip thrust"*, *"agachamnto"*), combinada com filtros de **Categoria Muscular**, **Músculo Específico**, **Equipamento**, **Nível de Dificuldade** (`Iniciante`, `Intermediário`, `Avançado`) e **Favoritos**.
 - **Aviso educativo discreto** no primeiro acesso informando que o aplicativo não substitui profissional de Educação Física ou médico.
 
-### 2. Player Visual iOS-First & Guia em 5 Segundos (`ExerciseDetailPage`)
+### 2. Player Visual iOS-First & Ficha Completa do Exercício (`ExerciseDetailPage`)
 - **Demonstração acima da dobra (*above the fold*):** `<video autoplay loop muted playsinline>` (com `defaultMuted`, atributo `muted` e `webkit-playsinline` para Safari iOS 13–18 e `WKWebView`), controles de **Play/Pause** e **Câmera Lenta (`0.5x`)**.
 - **Resiliência no iOS:** fallback automático quando o **Modo Pouca Energia** do iPhone bloqueia autoplay, respeito a `prefers-reduced-motion`, pausa/retomada automática via `IntersectionObserver` e suporte aos 3 formatos no modelo `Exercise` (`'video' | 'gif' | 'image'`) + `fallbackPrompt` para pipelines futuros de IA.
-- **Guia escaneável:** 1. Posição Inicial, 2. Movimento (3–4 passos numerados), 3. Erros Comuns e 4. Dica de Respiração.
+- **Ficha técnica e guia escaneável:** Função e Objetivo do exercício, Séries e Repetições recomendadas, Categoria (`PUSH`/`PULL`/`LEGS`/`CORE`), Músculos principal e secundários, 1. Posição Inicial, 2. Movimento (passos numerados), 3. Erros Comuns e 4. Dica de Respiração.
 - **Aparelho ocupado? Substitutos Inteligentes:** recomenda alternativas equivalentes do mesmo grupo muscular e padrão biomecânico.
 
 ### 3. Plano Personalizado por Foco (`/plano`)
@@ -95,12 +96,13 @@ DestravaFIT/
 ├── public/  # Ativos públicos servidos estaticamente
 │   ├── icons/ (4 arquivo(s): ícones PWA / Apple Touch Icon)
 │   └── media/  # Mídias visuais leves dos exercícios
-│       ├── thumbs/ (60 arquivo(s): thumbnails estáticas WebP)
-│       └── videos/ (60 arquivo(s): vídeos MP4 H.264 em loop)
+│       ├── thumbs/ (90 arquivo(s): thumbnails estáticas WebP)
+│       └── videos/ (90 arquivo(s): vídeos MP4 H.264 em loop)
 ├── scripts/  # Scripts de mídia, SQL, documentação e rotina Git
 │   ├── extra-40-scenes.mjs  # Cenas biomecânicas dos 40 exercícios extras (21–60)
-│   ├── generate-media.mjs  # Gerador automático dos 60 MP4 H.264, 60 WebP e ícones PWA
+│   ├── generate-media.mjs  # Gerador automático dos 90 MP4 H.264, 90 WebP e ícones PWA
 │   ├── generate-sql-migration.mjs  # Gerador da migration SQL a partir do catálogo TypeScript
+│   ├── new-30-scenes.mjs  # Cenas biomecânicas dos 30 novos exercícios (61–90)
 │   ├── optimize-media.ps1  # Pipeline FFmpeg para otimizar vídeos novos para 4G/iOS
 │   ├── rotina-salvar-git.ps1  # Rotina de validação, atualização do README, commit e push
 │   ├── setup-local.mjs  # Diagnóstico e preparação automática do ambiente local (.env, FFmpeg, mídias e typecheck)
@@ -112,12 +114,14 @@ DestravaFIT/
 │   │   │   └── ThemeProvider.tsx  # Provedor tema Claro/Escuro + <meta theme-color> dinâmico
 │   │   └── App.tsx  # Roteamento, ErrorBoundary, OfflineBanner e aviso 1º acesso
 │   ├── data/  # Catálogo embutido (60 exercícios) e fichas prontas
-│   │   ├── seedExercises.ts  # Catálogo principal (20 base + união com 40 extras = 60)
-│   │   ├── seedExercisesExtra.ts  # Definição dos 40 exercícios adicionais (21–60)
+│   │   ├── existingExerciseEnrichment.ts  # Enriquecimento dos 60 exercícios preservados (categoria, função e prescrição)
+│   │   ├── seedExercises.ts  # Catálogo principal (20 base + 40 extras + 30 novos = 90 exercícios)
+│   │   ├── seedExercisesExtra.ts  # Definição dos 40 exercícios adicionais preservados (21–60)
+│   │   ├── seedExercisesNew30.ts  # Definição dos 30 novos exercícios (8 PUSH, 8 PULL, 8 LEGS, 6 CORE)
 │   │   └── seedWorkouts.ts  # 3 fichas prontas para iniciantes (Full Body, A e B)
 │   ├── domain/  # Modelos Zod e contratos de repositório
 │   │   ├── models/
-│   │   │   ├── exercise.ts  # Schema Zod e tipos de Exercício, músculos, equipamentos e cautelas
+│   │   │   ├── exercise.ts  # Schema Zod, categorias PUSH/PULL/LEGS/CORE, 18 músculos e funções musculares
 │   │   │   └── workout.ts  # Schemas Zod de Fichas, Sessão Ativa, Histórico e Cronômetro
 │   │   └── repositories/
 │   │       ├── exerciseRepo.ts  # Repositório híbrido (Local-First + Supabase opcional)
@@ -125,16 +129,17 @@ DestravaFIT/
 │   ├── features/  # Módulos funcionais por domínio
 │   │   ├── exercises/  # Busca, filtros, cards, player iOS e substitutos
 │   │   │   ├── components/
-│   │   │   │   ├── ExecutionGuide.tsx  # Guia escaneável em 5s (Posição, Passos, Erros, Respiração)
-│   │   │   │   ├── ExerciseCard.tsx  # Card leve com lazy thumbnail e estrela de favorito
+│   │   │   │   ├── ExecutionGuide.tsx  # Guia escaneável com função/objetivo, séries/reps e passos
+│   │   │   │   ├── ExerciseCard.tsx  # Card leve com thumbnail, categoria, dificuldade e séries/reps
 │   │   │   │   ├── ExercisePlayer.tsx  # Player iOS-first (playsinline, 0.5x, Low Power Mode, IntersectionObserver)
-│   │   │   │   ├── FilterChips.tsx  # Chips de filtro por Grupo Muscular e Equipamento
+│   │   │   │   ├── FilterChips.tsx  # Filtros por Categoria Muscular, Músculo Específico, Equipamento e Nível
+│   │   │   │   ├── MuscleGroupsSection.tsx  # Seção Grupos Musculares (4 cards PUSH/PULL/LEGS/CORE + funções musculares)
 │   │   │   │   └── SearchBar.tsx  # Busca instantânea mobile (16px anti-zoom iOS)
 │   │   │   ├── hooks/
-│   │   │   │   └── useExerciseSearch.ts  # Motor de busca normalizada/fuzzy + filtros de nível/favoritos
+│   │   │   │   └── useExerciseSearch.ts  # Motor de busca normalizada/fuzzy + filtros por categoria/músculo/nível
 │   │   │   ├── pages/
 │   │   │   │   ├── ExerciseDetailPage.tsx  # Página de execução do exercício + substitutos inteligentes
-│   │   │   │   └── HomePage.tsx  # Tela Inicial / Busca Rápida e atalho do Plano Personalizado
+│   │   │   │   └── HomePage.tsx  # Tela Inicial com Grupos Musculares, Busca e Filtros
 │   │   │   └── utils/
 │   │   │       └── substitutes.ts  # Algoritmo de sugestão de substitutos (aparelho ocupado)
 │   │   ├── onboarding/  # Aviso educativo inicial de segurança
@@ -171,10 +176,10 @@ DestravaFIT/
 │   ├── styles/  # Design System mobile-first e tokens de contraste
 │   │   └── index.css  # Tokens Tailwind CSS v4, alto contraste, tema escuro e safe-areas
 │   ├── test/  # Suíte de testes automatizados (Vitest)
-│   │   ├── appFlow.test.tsx  # Testes ponta a ponta dos fluxos principais e wizard de plano
+│   │   ├── appFlow.test.tsx  # Testes ponta a ponta dos fluxos principais, grupos musculares e wizard
 │   │   ├── ExercisePlayer.test.tsx  # Testes do player iOS (0.5x, Low Power Mode, gif/image)
-│   │   ├── exerciseSearch.test.ts  # Testes de busca popular, fuzzy e cobertura de filtros
-│   │   ├── planGenerator.test.ts  # Testes dos 60 exercícios, planos por foco, substitutos e backup
+│   │   ├── exerciseSearch.test.ts  # Testes de busca popular, fuzzy, categorias e músculos específicos
+│   │   ├── planGenerator.test.ts  # Testes dos 90 exercícios, planos por foco, substitutos e backup
 │   │   ├── setup.ts  # Setup Vitest + jsdom e mocks de mídia
 │   │   └── workoutStore.test.ts  # Testes de fichas, checklist e cronômetro em background
 │   ├── main.tsx  # Entrada React + registro do Service Worker PWA
@@ -183,7 +188,8 @@ DestravaFIT/
 │   └── migrations/  # Migrations SQL com tabelas, busca trigram e RLS
 │       ├── 001_initial_schema.sql  # Schema PostgreSQL/Supabase (tabelas, índices fuzzy, RLS)
 │       ├── 002_seed_exercises.sql  # Seed SQL inicial (5 exercícios + ficha Adaptação Full Body)
-│       └── 003_expand_40_exercises.sql  # Expansão SQL (+40 exercícios, total 60)
+│       ├── 003_expand_40_exercises.sql  # Expansão SQL (+40 exercícios, total 60)
+│       └── 004_categories_and_30_exercises.sql  # Categorias PUSH/PULL/LEGS/CORE, músculos específicos e +30 exercícios (total 90)
 ├── .env.example  # Modelo de variáveis de ambiente (Supabase e CDN opcionais)
 ├── .gitignore  # Arquivos e pastas ignorados no controle de versão
 ├── AGENTS.md  # Regras permanentes do projeto para manter o README atualizado
@@ -259,4 +265,4 @@ npm.cmd run git:salvar
 - **Arquitetura, Otimização de Mídia e APIs Fitness:** [docs/ARQUITETURA_E_MIDIA.md](docs/ARQUITETURA_E_MIDIA.md)
 - **Guia PWA no iPhone + Empacotamento Capacitor / Xcode / App Store:** [docs/GUIA_IOS_CAPACITOR_XCODE.md](docs/GUIA_IOS_CAPACITOR_XCODE.md)
 - **Otimizador FFmpeg para novos vídeos reais:** [scripts/optimize-media.ps1](scripts/optimize-media.ps1)
-- **Migrations Supabase (PostgreSQL + RLS):** `supabase/migrations/001_initial_schema.sql`, `002_seed_exercises.sql` e `003_expand_40_exercises.sql`
+- **Migrations Supabase (PostgreSQL + RLS):** `supabase/migrations/001_initial_schema.sql`, `002_seed_exercises.sql`, `003_expand_40_exercises.sql` e `004_categories_and_30_exercises.sql`

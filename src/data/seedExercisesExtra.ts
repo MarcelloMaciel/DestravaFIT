@@ -1,10 +1,15 @@
 import type { Exercise } from '@/domain/models/exercise';
 
+export type LegacyExtraExercise = Omit<
+  Exercise,
+  'category' | 'specificMuscles' | 'functionObjective' | 'recommendedSets' | 'recommendedReps'
+>;
+
 /**
- * 40 novos exercícios essenciais cobrindo todos os grupos musculares,
- * equipamentos, níveis e cuidados articulares (totalizando 60 exercícios no catálogo).
+ * 40 exercícios existentes preservados cobrindo todos os grupos musculares,
+ * equipamentos, níveis e cuidados articulares.
  */
-export const EXTRA_40_EXERCISES: Exercise[] = [
+export const EXTRA_40_EXERCISES: LegacyExtraExercise[] = [
   // =========================================================================
   // PEITO (+6 -> 10 no total)
   // =========================================================================

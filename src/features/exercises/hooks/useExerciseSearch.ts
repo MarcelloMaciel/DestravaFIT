@@ -1,15 +1,21 @@
 import { useMemo } from 'react';
-import type {
-  Difficulty,
-  Equipment,
-  Exercise,
-  MuscleGroup,
+import {
+  EXERCISE_CATEGORY_META,
+  SPECIFIC_MUSCLE_META,
+  type Difficulty,
+  type Equipment,
+  type Exercise,
+  type ExerciseCategory,
+  type MuscleGroup,
+  type SpecificMuscleId,
 } from '@/domain/models/exercise';
 import { isFuzzyTokenMatch, normalizeText } from '@/shared/utils/textNormalize';
 
 export interface ExerciseFilterCriteria {
   query: string;
-  muscleGroup: MuscleGroup | null;
+  category?: ExerciseCategory | null;
+  specificMuscle?: SpecificMuscleId | null;
+  muscleGroup?: MuscleGroup | null;
   equipment: Equipment | null;
   difficulty?: Difficulty | null;
   onlyFavorites?: boolean;
@@ -22,7 +28,9 @@ export function filterAndRankExercises(
 ): Exercise[] {
   const {
     query,
-    muscleGroup,
+    category = null,
+    specificMuscle = null,
+    muscleGroup = null,
     equipment,
     difficulty = null,
     onlyFavorites = false,
@@ -35,6 +43,8 @@ export function filterAndRankExercises(
   const scored: Array<{ exercise: Exercise; score: number }> = [];
 
   for (const exercise of exercises) {
+    if (category && exercise.category !== category) continue;
+    if (specificMuscle && !exercise.specificMuscles.includes(specificMuscle)) continue;
     if (muscleGroup && exercise.muscleGroup !== muscleGroup) continue;
     if (equipment && exercise.equipment !== equipment) continue;
     if (difficulty && exercise.difficulty !== difficulty) continue;
@@ -48,7 +58,21 @@ export function filterAndRankExercises(
     const normName = normalizeText(exercise.name);
     const normPopular = exercise.popularNames.map(normalizeText);
     const normPrimary = normalizeText(exercise.primaryMuscle);
-    const fullHaystack = [normName, ...normPopular, normPrimary].join(' ');
+    const normSecondary = exercise.secondaryMuscles.map(normalizeText);
+    const normCategory = normalizeText(
+      `${exercise.category} ${EXERCISE_CATEGORY_META[exercise.category].title}`,
+    );
+    const normSpecific = exercise.specificMuscles
+      .map((m) => normalizeText(SPECIFIC_MUSCLE_META[m].name))
+      .join(' ');
+    const fullHaystack = [
+      normName,
+      ...normPopular,
+      normPrimary,
+      ...normSecondary,
+      normCategory,
+      normSpecific,
+    ].join(' ');
     const haystackWords = fullHaystack.split(' ').filter(Boolean);
 
     const allMatch = queryTokens.every((token) =>
@@ -70,6 +94,8 @@ export function filterAndRankExercises(
       score = 55;
     } else if (normPrimary.includes(normalizedQuery)) {
       score = 35;
+    } else if (normSpecific.includes(normalizedQuery) || normCategory.includes(normalizedQuery)) {
+      score = 25;
     }
 
     scored.push({ exercise, score });
@@ -89,7 +115,9 @@ export function useExerciseSearch(
 ): Exercise[] {
   const {
     query,
-    muscleGroup,
+    category = null,
+    specificMuscle = null,
+    muscleGroup = null,
     equipment,
     difficulty = null,
     onlyFavorites = false,
@@ -100,12 +128,24 @@ export function useExerciseSearch(
     () =>
       filterAndRankExercises(exercises, {
         query,
+        category,
+        specificMuscle,
         muscleGroup,
         equipment,
         difficulty,
         onlyFavorites,
         favoriteIds,
       }),
-    [exercises, query, muscleGroup, equipment, difficulty, onlyFavorites, favoriteIds],
+    [
+      exercises,
+      query,
+      category,
+      specificMuscle,
+      muscleGroup,
+      equipment,
+      difficulty,
+      onlyFavorites,
+      favoriteIds,
+    ],
   );
 }

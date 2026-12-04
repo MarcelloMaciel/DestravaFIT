@@ -4,6 +4,7 @@ import { spawn } from 'node:child_process';
 import { Resvg } from '@resvg/resvg-js';
 import ffmpegPath from 'ffmpeg-static';
 import { buildExtra40Scenes } from './extra-40-scenes.mjs';
+import { buildNew30Scenes } from './new-30-scenes.mjs';
 
 const FFMPEG_BIN = ffmpegPath && fs.existsSync(ffmpegPath) ? ffmpegPath : 'ffmpeg';
 
@@ -840,7 +841,7 @@ function generatePwaIcons() {
 
 async function main() {
   const force = process.argv.includes('--force');
-  const extra40 = buildExtra40Scenes({
+  const sceneHelpers = {
     lerp,
     ease,
     pt,
@@ -852,8 +853,10 @@ async function main() {
     barbellEnd,
     arrowVertical,
     arrowHorizontal,
-  });
-  const allExercises = [...EXERCISES, ...extra40];
+  };
+  const extra40 = buildExtra40Scenes(sceneHelpers);
+  const new30 = buildNew30Scenes(sceneHelpers);
+  const allExercises = [...EXERCISES, ...extra40, ...new30];
 
   console.log(`Processando ${allExercises.length} exercícios (MP4 H.264 + WebP) + ícones PWA...`);
   if (force || !fs.existsSync(path.join(ICONS_DIR, 'icon-512.png'))) {

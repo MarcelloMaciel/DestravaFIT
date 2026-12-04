@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { SEED_EXERCISES } from '@/data/seedExercises';
+import { NEW_30_EXERCISES } from '@/data/seedExercisesNew30';
 import { findExerciseSubstitutes } from '@/features/exercises/utils/substitutes';
 import {
   generatePersonalizedPlan,
@@ -8,7 +9,7 @@ import {
 } from '@/features/planner/planGenerator';
 import { useWorkoutStore } from '@/features/workouts/store/useWorkoutStore';
 
-describe('Catálogo expandido (60 exercícios), Plano Personalizado e Substitutos', () => {
+describe('Catálogo expandido (90 exercícios), Plano Personalizado e Substitutos', () => {
   beforeEach(() => {
     window.localStorage.clear();
     useWorkoutStore.setState({
@@ -21,12 +22,43 @@ describe('Catálogo expandido (60 exercícios), Plano Personalizado e Substituto
     });
   });
 
-  it('possui exatamente 60 exercícios válidos com slugs e IDs únicos', () => {
-    expect(SEED_EXERCISES).toHaveLength(60);
+  it('preserva os 60 exercícios existentes e adiciona exatamente 30 novos (total 90) sem duplicatas', () => {
+    expect(SEED_EXERCISES).toHaveLength(90);
+    expect(NEW_30_EXERCISES).toHaveLength(30);
+
     const uniqueIds = new Set(SEED_EXERCISES.map((e) => e.id));
     const uniqueSlugs = new Set(SEED_EXERCISES.map((e) => e.slug));
-    expect(uniqueIds.size).toBe(60);
-    expect(uniqueSlugs.size).toBe(60);
+    const uniqueNames = new Set(SEED_EXERCISES.map((e) => e.name.toLowerCase()));
+    expect(uniqueIds.size).toBe(90);
+    expect(uniqueSlugs.size).toBe(90);
+    expect(uniqueNames.size).toBe(90);
+
+    // Preserva todos os 60 IDs originais (0001..0060)
+    for (let i = 1; i <= 60; i++) {
+      const expectedId = `11111111-1111-4111-8111-${String(i).padStart(12, '0')}`;
+      expect(uniqueIds.has(expectedId)).toBe(true);
+    }
+
+    // Distribuição exata dos 30 novos exercícios (8 PUSH, 8 PULL, 8 LEGS, 6 CORE)
+    expect(NEW_30_EXERCISES.filter((e) => e.category === 'PUSH')).toHaveLength(8);
+    expect(NEW_30_EXERCISES.filter((e) => e.category === 'PULL')).toHaveLength(8);
+    expect(NEW_30_EXERCISES.filter((e) => e.category === 'LEGS')).toHaveLength(8);
+    expect(NEW_30_EXERCISES.filter((e) => e.category === 'CORE')).toHaveLength(6);
+
+    // Todos os 90 exercícios possuem os campos obrigatórios completos
+    for (const ex of SEED_EXERCISES) {
+      expect(ex.name.length).toBeGreaterThan(2);
+      expect(ex.primaryMuscle.length).toBeGreaterThan(2);
+      expect(Array.isArray(ex.secondaryMuscles)).toBe(true);
+      expect(['PUSH', 'PULL', 'LEGS', 'CORE']).toContain(ex.category);
+      expect(ex.startingPosition.length).toBeGreaterThan(10);
+      expect(ex.movementSteps.length).toBeGreaterThanOrEqual(2);
+      expect(ex.functionObjective.length).toBeGreaterThan(12);
+      expect(ex.recommendedSets).toBeGreaterThanOrEqual(1);
+      expect(ex.recommendedReps.length).toBeGreaterThan(0);
+      expect(ex.thumbnailUrl).toMatch(/^\/media\/thumbs\/.+\.webp$/);
+      expect(ex.mediaUrl).toMatch(/^\/media\/videos\/.+\.mp4$/);
+    }
   });
 
   it('gera plano personalizado válido sem duplicatas para todos os 6 focos e frequências', () => {

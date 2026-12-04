@@ -91,4 +91,36 @@ describe('Fluxo ponta a ponta do aplicativo', () => {
     fireEvent.click(screen.getByRole('button', { name: /Aplicar plano em Meus Treinos/i }));
     expect(screen.getByText(/Seu plano ativo/i)).toBeInTheDocument();
   });
+
+  it('exibe a seção Grupos Musculares com os 4 cards, funções musculares, filtros e abre detalhes de novo exercício', () => {
+    window.localStorage.setItem('destravafit.safety_accepted.v1', 'true');
+    renderAt('/');
+
+    // 1. Seção Grupos Musculares com as 4 categorias
+    expect(screen.getByRole('heading', { name: /Grupos Musculares/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Membros Superiores — Empurrar/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Membros Superiores — Puxar/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Membros Inferiores/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^Core$/i })).toBeInTheDocument();
+
+    // 2. Seleciona a categoria LEGS e verifica funções dos músculos
+    fireEvent.click(screen.getByRole('button', { name: /Acessar exercícios LEGS/i }));
+    expect(screen.getByText(/Funções Musculares — LEGS/i)).toBeInTheDocument();
+    expect(screen.getByText(/Isquiotibiais: realizam flexão do joelho e extensão do quadril/i)).toBeInTheDocument();
+
+    // 3. Filtra pelo músculo específico Isquiotibiais dentro do painel da categoria e equipamento Barra
+    fireEvent.click(screen.getByRole('button', { name: /Isquiotibiais: realizam flexão/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Barra$/i }));
+
+    const stiffLink = screen.getByRole('link', { name: /Stiff com Barra/i });
+    expect(stiffLink).toBeInTheDocument();
+
+    // 4. Abre Stiff com Barra e confirma campos obrigatórios
+    fireEvent.click(stiffLink);
+    expect(screen.getByRole('heading', { name: /Stiff com Barra/i })).toBeInTheDocument();
+    expect(screen.getByText(/Função e Objetivo do Exercício/i)).toBeInTheDocument();
+    expect(screen.getByText(/Séries recomendadas/i)).toBeInTheDocument();
+    expect(screen.getByText(/4 séries/i)).toBeInTheDocument();
+    expect(screen.getByText(/8-12/i)).toBeInTheDocument();
+  });
 });
