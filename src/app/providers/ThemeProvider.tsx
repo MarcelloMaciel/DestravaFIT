@@ -26,6 +26,17 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       root.classList.remove('dark');
     }
 
+    // Sincroniza cor da barra de status no Safari iOS e Chrome Android com o tema escolhido manualmente
+    const themeColor = theme === 'dark' ? '#0B1120' : '#F8FAFC';
+    let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"][data-dynamic="true"]');
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.name = 'theme-color';
+      meta.setAttribute('data-dynamic', 'true');
+      document.head.appendChild(meta);
+    }
+    meta.content = themeColor;
+
     try {
       window.localStorage.setItem(STORAGE_KEY, theme);
     } catch {

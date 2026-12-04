@@ -1,20 +1,36 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Check, Plus, PlusCircle } from 'lucide-react';
-import { SEED_EXERCISES_BY_SLUG } from '@/data/seedExercises';
-import { EQUIPMENT_META, MUSCLE_GROUP_META } from '@/domain/models/exercise';
+import {
+  ArrowLeft,
+  ArrowRightLeft,
+  Check,
+  ChevronRight,
+  Plus,
+  PlusCircle,
+  Star,
+} from 'lucide-react';
+import { SEED_EXERCISES, SEED_EXERCISES_BY_SLUG } from '@/data/seedExercises';
+import {
+  DIFFICULTY_META,
+  EQUIPMENT_META,
+  MUSCLE_GROUP_META,
+} from '@/domain/models/exercise';
 import { ExecutionGuide } from '@/features/exercises/components/ExecutionGuide';
 import { ExercisePlayer } from '@/features/exercises/components/ExercisePlayer';
+import { findExerciseSubstitutes } from '@/features/exercises/utils/substitutes';
 import { useWorkoutStore } from '@/features/workouts/store/useWorkoutStore';
 import { BottomSheet } from '@/shared/components/BottomSheet';
 import { Button } from '@/shared/components/Button';
-import { triggerHapticSuccess } from '@/shared/platform/nativeBridge';
+import { triggerHapticSuccess, triggerHapticTap } from '@/shared/platform/nativeBridge';
+import { resolveMediaUrl } from '@/shared/platform/supabaseClient';
 
 export function ExerciseDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
 
   const userWorkouts = useWorkoutStore((s) => s.userWorkouts);
+  const favoriteIds = useWorkoutStore((s) => s.favoriteExerciseIds);
+  const toggleFavorite = useWorkoutStore((s) => s.toggleFavoriteExercise);
   const addExerciseToWorkout = useWorkoutStore((s) => s.addExerciseToWorkout);
   const createWorkout = useWorkoutStore((s) => s.createWorkout);
 
@@ -23,6 +39,11 @@ export function ExerciseDetailPage() {
   const [addedFeedback, setAddedFeedback] = useState<string | null>(null);
 
   const exercise = slug ? SEED_EXERCISES_BY_SLUG[slug] : undefined;
+
+  const substitutes = useMemo(
+    () => (exercise ? findExerciseSubstitutes(exercise, SEED_EXERCISES, { limit: 3 }) : []),
+    [exercise],
+  );
 
   if (!exercise) {
     return (
@@ -42,6 +63,7 @@ export function ExerciseDetailPage() {
 
   const muscleMeta = MUSCLE_GROUP_META[exercise.muscleGroup];
   const equipmentMeta = EQUIPMENT_META[exercise.equipment];
+  const isFavorite = favoriteIds.includes(exercise.id);
 
   const handleAddExisting = (workoutId: string, workoutName: string) => {
     addExerciseToWorkout(workoutId, exercise.id);
@@ -89,6 +111,9 @@ export function ExerciseDetailPage() {
             <span className="inline-flex items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] px-2.5 py-0.5 text-xs font-semibold text-[var(--text-secondary)]">
               {equipmentMeta.label}
             </span>
+            <span className="inline-flex items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-muted)]">
+              {DIFFICULTY_META[exercise.difficulty].label}
+            </span>
           </div>
           {exercise.popularNames.length > 0 && (
             <p className="mt-1 text-xs text-[var(--text-muted)]">
@@ -96,6 +121,20 @@ export function ExerciseDetailPage() {
             </p>
           )}
         </div>
+
+        <Button
+          variant="outline"
+          size="icon"
+          aria-label={isFavorite ? 'Remover dos favoritos' : 'Favoritar exercício'}
+          aria-pressed={isFavorite}
+          onClick={() => {
+            void triggerHapticTap();
+            toggleFavorite(exercise.id);
+          }}
+          className={`mt-0.5 shrink-0 ${isFavorite ? 'text-amber-500 border-amber-500/40' : ''}`}
+        >
+          <Star className={`h-5 w-5 ${isFavorite ? 'fill-current' : ''}`} />
+        </Button>
       </header>
 
       {/* 2. PLAYER VISUAL ACIMA DA DOBRA */}
@@ -130,6 +169,41 @@ export function ExerciseDetailPage() {
 
       {/* 3. GUIA RÁPIDO DE EXECUÇÃO (Escaneável em 5 segundos) */}
       <ExecutionGuide exercise={exercise} />
+
+      {/* 4. SUBSTITUTOS INTELIGENTES (Dor real na academia: aparelho ocupado!) */}
+      {substitutes.length > 0 && (
+        <section className="mt-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+          <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wide text-[var(--accent)]">
+            <ArrowRightLeft className="h-4 w-4 shrink-0" />
+            <h3>Aparelho ocupado? Substitutos similares</h3>
+          </div>
+          <div className="mt-3 space-y-2">
+            {substitutes.map((sub) => (
+              <Link
+                key={sub.id}
+                to={`/exercicio/${sub.slug}`}
+                className="flex min-h-[58px] items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] p-2 transition-colors hover:border-[var(--accent)]"
+              >
+                <img
+                  src={resolveMediaUrl(sub.thumbnailUrl)}
+                  alt={sub.name}
+                  loading="lazy"
+                  className="aspect-[4/3] w-14 shrink-0 rounded-lg object-cover"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-bold text-[var(--text-primary)]">
+                    {sub.name}
+                  </p>
+                  <p className="text-xs text-[var(--text-muted)]">
+                    {EQUIPMENT_META[sub.equipment].label} · {sub.primaryMuscle}
+                  </p>
+                </div>
+                <ChevronRight className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Músculos secundários (discreto no fim) */}
       {exercise.secondaryMuscles.length > 0 && (

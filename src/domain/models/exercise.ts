@@ -26,6 +26,19 @@ export type MediaType = (typeof MEDIA_TYPES)[number];
 export const DIFFICULTIES = ['iniciante', 'intermediario', 'avancado'] as const;
 export type Difficulty = (typeof DIFFICULTIES)[number];
 
+export const JOINT_CONCERNS = ['joelhos', 'lombar', 'ombros'] as const;
+export type JointConcern = (typeof JOINT_CONCERNS)[number];
+
+export const MOVEMENT_PATTERNS = [
+  'empurrar',
+  'puxar',
+  'agachar',
+  'quadril',
+  'isolado',
+  'core',
+] as const;
+export type MovementPattern = (typeof MOVEMENT_PATTERNS)[number];
+
 export const ExerciseSchema = z.object({
   id: z.string().min(1),
   slug: z.string().min(1),
@@ -36,6 +49,11 @@ export const ExerciseSchema = z.object({
   secondaryMuscles: z.array(z.string()).default([]),
   equipment: z.enum(EQUIPMENTS),
   difficulty: z.enum(DIFFICULTIES).default('iniciante'),
+
+  /** Articulações que exigem cautela neste movimento (usado pelo gerador de plano personalizado) */
+  jointCaution: z.array(z.enum(JOINT_CONCERNS)).default([]),
+  /** Padrão biomecânico para sugerir substitutos inteligentes quando o aparelho estiver ocupado */
+  movementPattern: z.enum(MOVEMENT_PATTERNS).default('isolado'),
 
   // Estratégia flexível de mídia + prompt padronizado para IA futura
   mediaUrl: z.string().min(1),
@@ -98,4 +116,10 @@ export const EQUIPMENT_META: Record<
   halteres: { label: 'Halteres', shortLabel: 'Halteres' },
   maquinas: { label: 'Máquinas', shortLabel: 'Máquinas' },
   barra: { label: 'Barra', shortLabel: 'Barra' },
+};
+
+export const DIFFICULTY_META: Record<Difficulty, { label: string }> = {
+  iniciante: { label: 'Iniciante' },
+  intermediario: { label: 'Intermediário' },
+  avancado: { label: 'Avançado' },
 };

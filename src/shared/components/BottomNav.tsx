@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { ClipboardList, PlayCircle, Search } from 'lucide-react';
+import { ClipboardList, PlayCircle, Search, Sparkles } from 'lucide-react';
 import { useWorkoutStore } from '@/features/workouts/store/useWorkoutStore';
 
 export function BottomNav() {
@@ -7,7 +7,7 @@ export function BottomNav() {
   const restTimer = useWorkoutStore((s) => s.restTimer);
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
-    `flex min-h-[52px] flex-1 flex-col items-center justify-center gap-1 rounded-xl px-2 py-1.5 text-xs font-semibold transition-colors ${
+    `flex min-h-[52px] flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-1.5 text-[11px] font-semibold transition-colors ${
       isActive
         ? 'text-[var(--accent)]'
         : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -24,9 +24,14 @@ export function BottomNav() {
           <span>Exercícios</span>
         </NavLink>
 
+        <NavLink to="/plano" className={linkClass}>
+          <Sparkles className="h-5 w-5" />
+          <span>Meu Plano</span>
+        </NavLink>
+
         <NavLink to="/treinos" className={linkClass}>
           <ClipboardList className="h-5 w-5" />
-          <span>Meus Treinos</span>
+          <span>Treinos</span>
         </NavLink>
 
         {activeSession && (
@@ -42,7 +47,7 @@ export function BottomNav() {
                 }`}
               />
             </span>
-            <span>Treino Ativo</span>
+            <span>Ativo</span>
           </NavLink>
         )}
       </div>

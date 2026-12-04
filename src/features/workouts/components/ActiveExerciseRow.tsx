@@ -1,28 +1,42 @@
-import { Check, Eye, Timer } from 'lucide-react';
+import { ArrowRightLeft, Check, Eye, Timer } from 'lucide-react';
 import type { Exercise } from '@/domain/models/exercise';
 import type { WorkoutExerciseItem } from '@/domain/models/workout';
-import { resolveMediaUrl } from '@/shared/platform/supabaseClient';
 import { triggerHapticSuccess, triggerHapticTap } from '@/shared/platform/nativeBridge';
+import { resolveMediaUrl } from '@/shared/platform/supabaseClient';
 
 interface ActiveExerciseRowProps {
   item: WorkoutExerciseItem;
   exercise: Exercise;
+  isSubstituted?: boolean;
   index: number;
   completed: boolean;
+  completedSets: number;
+  savedWeight: string;
+  onWeightChange: (weight: string) => void;
+  onToggleSet: (setIndex: number) => void;
   onToggleComplete: () => void;
   onExpandExecution: () => void;
+  onOpenSubstitutes: () => void;
   onStartRest: (seconds: number) => void;
 }
 
 export function ActiveExerciseRow({
   item,
   exercise,
+  isSubstituted = false,
   index,
   completed,
+  completedSets,
+  savedWeight,
+  onWeightChange,
+  onToggleSet,
   onToggleComplete,
   onExpandExecution,
+  onOpenSubstitutes,
   onStartRest,
 }: ActiveExerciseRowProps) {
+  const displaySets = Math.min(item.sets, 6);
+
   return (
     <article
       className={`rounded-2xl border p-3 transition-all ${
@@ -55,20 +69,32 @@ export function ActiveExerciseRow({
 
         {/* Dados do exercício e séries */}
         <div className="min-w-0 flex-1">
-          <h3
-            className={`text-sm font-extrabold leading-snug ${
-              completed
-                ? 'text-[var(--text-muted)] line-through'
-                : 'text-[var(--text-primary)]'
-            }`}
-          >
-            {exercise.name}
-          </h3>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <h3
+              className={`text-sm font-extrabold leading-snug ${
+                completed
+                  ? 'text-[var(--text-muted)] line-through'
+                  : 'text-[var(--text-primary)]'
+              }`}
+            >
+              {exercise.name}
+            </h3>
+            {isSubstituted && (
+              <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
+                Substituído hoje
+              </span>
+            )}
+          </div>
           <p className="mt-0.5 text-xs font-bold text-[var(--accent)]">
             {item.sets} séries × {item.reps} · Descanso {item.restSeconds}s
           </p>
-          {item.notes && (
+          {!isSubstituted && item.notes && (
             <p className="mt-1 line-clamp-2 text-xs text-[var(--text-muted)]">{item.notes}</p>
+          )}
+          {isSubstituted && (
+            <p className="mt-1 line-clamp-2 text-xs text-[var(--text-muted)]">
+              {exercise.breathingTip}
+            </p>
           )}
         </div>
 
@@ -100,18 +126,72 @@ export function ActiveExerciseRow({
         </button>
       </div>
 
-      {/* Ações rápidas em 1 toque: Ver execução completa + Iniciar descanso */}
-      <div className="mt-2.5 flex items-center gap-2 border-t border-[var(--border-subtle)]/70 pt-2.5">
+      {/* Séries individuais + Memória de carga (kg) */}
+      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)]/60 pt-2.5">
+        <div className="flex items-center gap-1.5" role="group" aria-label={`Séries de ${exercise.name}`}>
+          {Array.from({ length: displaySets }).map((_, sIdx) => {
+            const done = sIdx < completedSets;
+            return (
+              <button
+                key={sIdx}
+                type="button"
+                aria-pressed={done}
+                aria-label={`Série ${sIdx + 1} de ${exercise.name}`}
+                onClick={() => {
+                  void triggerHapticTap();
+                  onToggleSet(sIdx);
+                }}
+                className={`flex h-9 min-w-[36px] items-center justify-center rounded-lg border px-2 text-xs font-extrabold transition-colors cursor-pointer ${
+                  done
+                    ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-contrast)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] text-[var(--text-secondary)] hover:border-[var(--accent)]'
+                }`}
+              >
+                S{sIdx + 1}
+              </button>
+            );
+          })}
+        </div>
+
+        <label className="flex items-center gap-1.5">
+          <span className="text-[11px] font-bold text-[var(--text-muted)]">Carga:</span>
+          <input
+            type="text"
+            inputMode="decimal"
+            value={savedWeight}
+            onChange={(e) => onWeightChange(e.target.value)}
+            placeholder="ex: 10 kg"
+            aria-label={`Carga usada em ${exercise.name}`}
+            className="h-9 w-24 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] px-2 text-center text-xs font-bold text-[var(--text-primary)] placeholder:font-normal placeholder:text-[var(--text-muted)]"
+          />
+        </label>
+      </div>
+
+      {/* Ações rápidas em 1 toque: Ver execução + Trocar aparelho + Descansar */}
+      <div className="mt-2.5 flex items-center gap-1.5">
         <button
           type="button"
           onClick={() => {
             void triggerHapticTap();
             onExpandExecution();
           }}
-          className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[var(--bg-surface-muted)] px-3 text-xs font-bold text-[var(--text-primary)] transition-colors hover:opacity-90 cursor-pointer"
+          className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[var(--bg-surface-muted)] px-2.5 text-xs font-bold text-[var(--text-primary)] transition-colors hover:opacity-90 cursor-pointer"
         >
-          <Eye className="h-4 w-4 text-[var(--accent)]" />
-          Ver execução completa
+          <Eye className="h-4 w-4 shrink-0 text-[var(--accent)]" />
+          <span className="truncate">Ver execução completa</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            void triggerHapticTap();
+            onOpenSubstitutes();
+          }}
+          aria-label={`Aparelho ocupado? Trocar ${exercise.name}`}
+          title="Aparelho ocupado? Trocar"
+          className="inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--accent)] cursor-pointer"
+        >
+          <ArrowRightLeft className="h-4 w-4" />
         </button>
 
         <button
@@ -120,10 +200,10 @@ export function ActiveExerciseRow({
             void triggerHapticTap();
             onStartRest(item.restSeconds);
           }}
-          className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-bold text-[var(--text-secondary)] hover:border-[var(--accent)] cursor-pointer"
+          className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-bold text-[var(--text-secondary)] hover:border-[var(--accent)] cursor-pointer"
         >
           <Timer className="h-4 w-4 text-[var(--accent)]" />
-          Descansar {item.restSeconds}s
+          <span>{item.restSeconds}s</span>
         </button>
       </div>
     </article>

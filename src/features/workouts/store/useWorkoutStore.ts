@@ -1,19 +1,26 @@
 import { create } from 'zustand';
 import { TEMPLATE_WORKOUTS } from '@/data/seedWorkouts';
-import type {
-  ActiveWorkoutSession,
-  RestTimerState,
-  Workout,
-  WorkoutExerciseItem,
+import {
+  WorkoutSchema,
+  type ActiveWorkoutSession,
+  type CompletedWorkoutRecord,
+  type RestTimerState,
+  type Workout,
+  type WorkoutExerciseItem,
 } from '@/domain/models/workout';
 import {
   loadLocalUserWorkouts,
   saveLocalUserWorkouts,
   syncWorkoutToCloud,
 } from '@/domain/repositories/workoutRepo';
+import type { GeneratedPlan } from '@/features/planner/planGenerator';
 
 const STORAGE_KEY_SESSION = 'blindao.active_session.v1';
 const STORAGE_KEY_TIMER = 'blindao.rest_timer.v1';
+const STORAGE_KEY_PLAN = 'blindao.saved_plan.v1';
+const STORAGE_KEY_FAVORITES = 'blindao.favorites.v1';
+const STORAGE_KEY_WEIGHTS = 'blindao.exercise_weights.v1';
+const STORAGE_KEY_HISTORY = 'blindao.workout_history.v1';
 
 function createId(prefix: string): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -22,32 +29,43 @@ function createId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-function loadSession(): ActiveWorkoutSession | null {
-  if (typeof window === 'undefined') return null;
+function readJson<T>(key: string, fallback: T): T {
+  if (typeof window === 'undefined') return fallback;
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY_SESSION);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as ActiveWorkoutSession;
-    if (parsed && typeof parsed.workoutId === 'string' && Array.isArray(parsed.completedItemIds)) {
-      return parsed;
-    }
-    return null;
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw) as T;
   } catch {
-    return null;
+    return fallback;
   }
 }
 
-function saveSession(session: ActiveWorkoutSession | null): void {
+function writeJson(key: string, value: unknown): void {
   if (typeof window === 'undefined') return;
   try {
-    if (!session) {
-      window.localStorage.removeItem(STORAGE_KEY_SESSION);
+    if (value === null || value === undefined) {
+      window.localStorage.removeItem(key);
     } else {
-      window.localStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify(session));
+      window.localStorage.setItem(key, JSON.stringify(value));
     }
   } catch {
-    // Ignorado
+    // Quota excedida ou modo privado restrito
   }
+}
+
+function loadSession(): ActiveWorkoutSession | null {
+  const parsed = readJson<Partial<ActiveWorkoutSession> | null>(STORAGE_KEY_SESSION, null);
+  if (parsed && typeof parsed.workoutId === 'string' && Array.isArray(parsed.completedItemIds)) {
+    return {
+      workoutId: parsed.workoutId,
+      workoutName: parsed.workoutName ?? 'Treino',
+      startedAt: typeof parsed.startedAt === 'number' ? parsed.startedAt : Date.now(),
+      completedItemIds: parsed.completedItemIds,
+      completedSetsByItem: parsed.completedSetsByItem ?? {},
+      substitutedExercises: parsed.substitutedExercises ?? {},
+    };
+  }
+  return null;
 }
 
 const DEFAULT_TIMER: RestTimerState = {
@@ -59,25 +77,9 @@ const DEFAULT_TIMER: RestTimerState = {
 };
 
 function loadTimer(): RestTimerState {
-  if (typeof window === 'undefined') return DEFAULT_TIMER;
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY_TIMER);
-    if (!raw) return DEFAULT_TIMER;
-    const parsed = JSON.parse(raw) as RestTimerState;
-    if (typeof parsed.durationSeconds !== 'number') return DEFAULT_TIMER;
-    return parsed;
-  } catch {
-    return DEFAULT_TIMER;
-  }
-}
-
-function saveTimer(timer: RestTimerState): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(STORAGE_KEY_TIMER, JSON.stringify(timer));
-  } catch {
-    // Ignorado
-  }
+  const parsed = readJson<RestTimerState | null>(STORAGE_KEY_TIMER, null);
+  if (!parsed || typeof parsed.durationSeconds !== 'number') return DEFAULT_TIMER;
+  return parsed;
 }
 
 export function computeRemainingSeconds(timer: RestTimerState, nowMs = Date.now()): number {
@@ -90,10 +92,24 @@ export function computeRemainingSeconds(timer: RestTimerState, nowMs = Date.now(
   return timer.durationSeconds;
 }
 
+export interface BackupPayload {
+  version: 1;
+  exportedAt: string;
+  userWorkouts: Workout[];
+  savedPlan: GeneratedPlan | null;
+  favoriteExerciseIds: string[];
+  exerciseWeights: Record<string, string>;
+  workoutHistory: CompletedWorkoutRecord[];
+}
+
 interface WorkoutStore {
   userWorkouts: Workout[];
   activeSession: ActiveWorkoutSession | null;
   restTimer: RestTimerState;
+  savedPlan: GeneratedPlan | null;
+  favoriteExerciseIds: string[];
+  exerciseWeights: Record<string, string>;
+  workoutHistory: CompletedWorkoutRecord[];
 
   getWorkoutById: (id: string) => Workout | undefined;
 
@@ -101,6 +117,12 @@ interface WorkoutStore {
   updateWorkout: (id: string, patch: { name?: string; description?: string }) => void;
   deleteWorkout: (id: string) => void;
   cloneTemplate: (templateId: string) => Workout | null;
+
+  applyGeneratedPlan: (plan: GeneratedPlan, replacePreviousPlan?: boolean) => void;
+  clearSavedPlan: () => void;
+
+  toggleFavoriteExercise: (exerciseId: string) => void;
+  setExerciseWeight: (exerciseId: string, weightLabel: string) => void;
 
   addExerciseToWorkout: (
     workoutId: string,
@@ -116,9 +138,11 @@ interface WorkoutStore {
   ) => void;
 
   startSession: (workout: Workout) => void;
-  toggleCompletedItem: (itemId: string) => boolean;
+  toggleCompletedItem: (itemId: string, totalSets?: number) => boolean;
+  toggleSetForItem: (itemId: string, setIndex: number, totalSets: number) => boolean;
+  substituteSessionExercise: (itemId: string, newExerciseId: string) => void;
   resetSessionChecklist: () => void;
-  finishSession: () => void;
+  finishSession: (totalItemsCount?: number) => void;
 
   startRestTimer: (seconds: number, nowMs?: number) => void;
   pauseRestTimer: (nowMs?: number) => void;
@@ -126,16 +150,25 @@ interface WorkoutStore {
   adjustRestTimer: (deltaSeconds: number, nowMs?: number) => void;
   stopRestTimer: () => void;
   markTimerFinished: (finishedAt: number) => void;
+
+  exportBackupJson: () => string;
+  importBackupJson: (rawJson: string) => { ok: boolean; message: string };
 }
 
 export const useWorkoutStore = create<WorkoutStore>((set, get) => ({
   userWorkouts: loadLocalUserWorkouts(),
   activeSession: loadSession(),
   restTimer: loadTimer(),
+  savedPlan: readJson<GeneratedPlan | null>(STORAGE_KEY_PLAN, null),
+  favoriteExerciseIds: readJson<string[]>(STORAGE_KEY_FAVORITES, []),
+  exerciseWeights: readJson<Record<string, string>>(STORAGE_KEY_WEIGHTS, {}),
+  workoutHistory: readJson<CompletedWorkoutRecord[]>(STORAGE_KEY_HISTORY, []),
 
   getWorkoutById: (id) => {
     const custom = get().userWorkouts.find((w) => w.id === id);
     if (custom) return custom;
+    const planWk = get().savedPlan?.workouts.find((w) => w.id === id);
+    if (planWk) return planWk;
     return TEMPLATE_WORKOUTS.find((w) => w.id === id);
   },
 
@@ -182,7 +215,7 @@ export const useWorkoutStore = create<WorkoutStore>((set, get) => ({
 
     const active = get().activeSession;
     if (active?.workoutId === id) {
-      saveSession(null);
+      writeJson(STORAGE_KEY_SESSION, null);
       set({ userWorkouts: next, activeSession: null });
     } else {
       set({ userWorkouts: next });
@@ -197,6 +230,52 @@ export const useWorkoutStore = create<WorkoutStore>((set, get) => ({
       id: createId('item'),
     }));
     return get().createWorkout(`${tpl.name} (Minha cópia)`, tpl.description, clonedItems);
+  },
+
+  applyGeneratedPlan: (plan, replacePreviousPlan = true) => {
+    const stampedWorkouts: Workout[] = plan.workouts.map((wk) => ({
+      ...wk,
+      isTemplate: false,
+      fromPlanId: plan.id,
+    }));
+
+    const existingWithoutOldPlan = replacePreviousPlan
+      ? get().userWorkouts.filter((w) => !w.fromPlanId)
+      : get().userWorkouts;
+
+    const nextWorkouts = [...stampedWorkouts, ...existingWithoutOldPlan];
+    const stampedPlan: GeneratedPlan = { ...plan, workouts: stampedWorkouts };
+
+    saveLocalUserWorkouts(nextWorkouts);
+    writeJson(STORAGE_KEY_PLAN, stampedPlan);
+    set({ userWorkouts: nextWorkouts, savedPlan: stampedPlan });
+
+    stampedWorkouts.forEach((wk) => void syncWorkoutToCloud(wk));
+  },
+
+  clearSavedPlan: () => {
+    writeJson(STORAGE_KEY_PLAN, null);
+    set({ savedPlan: null });
+  },
+
+  toggleFavoriteExercise: (exerciseId) => {
+    const curr = get().favoriteExerciseIds;
+    const exists = curr.includes(exerciseId);
+    const next = exists ? curr.filter((id) => id !== exerciseId) : [...curr, exerciseId];
+    writeJson(STORAGE_KEY_FAVORITES, next);
+    set({ favoriteExerciseIds: next });
+  },
+
+  setExerciseWeight: (exerciseId, weightLabel) => {
+    const next = { ...get().exerciseWeights };
+    const clean = weightLabel.trim().slice(0, 24);
+    if (!clean) {
+      delete next[exerciseId];
+    } else {
+      next[exerciseId] = clean;
+    }
+    writeJson(STORAGE_KEY_WEIGHTS, next);
+    set({ exerciseWeights: next });
   },
 
   addExerciseToWorkout: (workoutId, exerciseId, opts = {}) => {
@@ -287,12 +366,14 @@ export const useWorkoutStore = create<WorkoutStore>((set, get) => ({
       workoutName: workout.name,
       startedAt: Date.now(),
       completedItemIds: [],
+      completedSetsByItem: {},
+      substitutedExercises: {},
     };
-    saveSession(nextSession);
+    writeJson(STORAGE_KEY_SESSION, nextSession);
     set({ activeSession: nextSession });
   },
 
-  toggleCompletedItem: (itemId) => {
+  toggleCompletedItem: (itemId, totalSets) => {
     const current = get().activeSession;
     if (!current) return false;
 
@@ -301,13 +382,61 @@ export const useWorkoutStore = create<WorkoutStore>((set, get) => ({
       ? current.completedItemIds.filter((id) => id !== itemId)
       : [...current.completedItemIds, itemId];
 
+    const completedSetsByItem = { ...current.completedSetsByItem };
+    if (alreadyDone) {
+      completedSetsByItem[itemId] = 0;
+    } else if (totalSets) {
+      completedSetsByItem[itemId] = totalSets;
+    }
+
     const nextSession: ActiveWorkoutSession = {
       ...current,
       completedItemIds,
+      completedSetsByItem,
     };
-    saveSession(nextSession);
+    writeJson(STORAGE_KEY_SESSION, nextSession);
     set({ activeSession: nextSession });
     return !alreadyDone;
+  },
+
+  toggleSetForItem: (itemId, setIndex, totalSets) => {
+    const current = get().activeSession;
+    if (!current) return false;
+
+    const prevCount = current.completedSetsByItem[itemId] ?? 0;
+    const nextCount = setIndex + 1 === prevCount ? setIndex : setIndex + 1;
+    const completedSetsByItem = {
+      ...current.completedSetsByItem,
+      [itemId]: nextCount,
+    };
+
+    const isNowComplete = nextCount >= totalSets;
+    const completedItemIds = isNowComplete
+      ? Array.from(new Set([...current.completedItemIds, itemId]))
+      : current.completedItemIds.filter((id) => id !== itemId);
+
+    const nextSession: ActiveWorkoutSession = {
+      ...current,
+      completedSetsByItem,
+      completedItemIds,
+    };
+    writeJson(STORAGE_KEY_SESSION, nextSession);
+    set({ activeSession: nextSession });
+    return nextCount > prevCount;
+  },
+
+  substituteSessionExercise: (itemId, newExerciseId) => {
+    const current = get().activeSession;
+    if (!current) return;
+    const nextSession: ActiveWorkoutSession = {
+      ...current,
+      substitutedExercises: {
+        ...current.substitutedExercises,
+        [itemId]: newExerciseId,
+      },
+    };
+    writeJson(STORAGE_KEY_SESSION, nextSession);
+    set({ activeSession: nextSession });
   },
 
   resetSessionChecklist: () => {
@@ -317,15 +446,41 @@ export const useWorkoutStore = create<WorkoutStore>((set, get) => ({
       ...current,
       startedAt: Date.now(),
       completedItemIds: [],
+      completedSetsByItem: {},
     };
-    saveSession(nextSession);
+    writeJson(STORAGE_KEY_SESSION, nextSession);
     set({ activeSession: nextSession });
   },
 
-  finishSession: () => {
-    saveSession(null);
-    saveTimer(DEFAULT_TIMER);
-    set({ activeSession: null, restTimer: DEFAULT_TIMER });
+  finishSession: (totalItemsCount) => {
+    const current = get().activeSession;
+    let nextHistory = get().workoutHistory;
+
+    if (current && current.completedItemIds.length > 0) {
+      const durationMinutes = Math.max(
+        1,
+        Math.round((Date.now() - current.startedAt) / 60_000),
+      );
+      const record: CompletedWorkoutRecord = {
+        id: createId('hist'),
+        workoutId: current.workoutId,
+        workoutName: current.workoutName,
+        completedAt: new Date().toISOString(),
+        durationMinutes,
+        completedCount: current.completedItemIds.length,
+        totalCount: totalItemsCount ?? current.completedItemIds.length,
+      };
+      nextHistory = [record, ...nextHistory].slice(0, 50);
+      writeJson(STORAGE_KEY_HISTORY, nextHistory);
+    }
+
+    writeJson(STORAGE_KEY_SESSION, null);
+    writeJson(STORAGE_KEY_TIMER, DEFAULT_TIMER);
+    set({
+      activeSession: null,
+      restTimer: DEFAULT_TIMER,
+      workoutHistory: nextHistory,
+    });
   },
 
   startRestTimer: (seconds, nowMs = Date.now()) => {
@@ -337,7 +492,7 @@ export const useWorkoutStore = create<WorkoutStore>((set, get) => ({
       isRunning: true,
       lastFinishedAt: null,
     };
-    saveTimer(next);
+    writeJson(STORAGE_KEY_TIMER, next);
     set({ restTimer: next });
   },
 
@@ -351,7 +506,7 @@ export const useWorkoutStore = create<WorkoutStore>((set, get) => ({
       pausedRemainingSeconds: remaining,
       isRunning: false,
     };
-    saveTimer(next);
+    writeJson(STORAGE_KEY_TIMER, next);
     set({ restTimer: next });
   },
 
@@ -370,7 +525,7 @@ export const useWorkoutStore = create<WorkoutStore>((set, get) => ({
       isRunning: true,
       lastFinishedAt: null,
     };
-    saveTimer(next);
+    writeJson(STORAGE_KEY_TIMER, next);
     set({ restTimer: next });
   },
 
@@ -386,7 +541,7 @@ export const useWorkoutStore = create<WorkoutStore>((set, get) => ({
         endsAt: nowMs + nextRem * 1000,
         lastFinishedAt: null,
       };
-      saveTimer(next);
+      writeJson(STORAGE_KEY_TIMER, next);
       set({ restTimer: next });
       return;
     }
@@ -397,7 +552,7 @@ export const useWorkoutStore = create<WorkoutStore>((set, get) => ({
       pausedRemainingSeconds: timer.pausedRemainingSeconds !== null ? nextRem : null,
       endsAt: null,
     };
-    saveTimer(next);
+    writeJson(STORAGE_KEY_TIMER, next);
     set({ restTimer: next });
   },
 
@@ -406,7 +561,7 @@ export const useWorkoutStore = create<WorkoutStore>((set, get) => ({
       ...DEFAULT_TIMER,
       durationSeconds: get().restTimer.durationSeconds,
     };
-    saveTimer(next);
+    writeJson(STORAGE_KEY_TIMER, next);
     set({ restTimer: next });
   },
 
@@ -420,7 +575,73 @@ export const useWorkoutStore = create<WorkoutStore>((set, get) => ({
       pausedRemainingSeconds: 0,
       lastFinishedAt: finishedAt,
     };
-    saveTimer(next);
+    writeJson(STORAGE_KEY_TIMER, next);
     set({ restTimer: next });
+  },
+
+  exportBackupJson: () => {
+    const state = get();
+    const payload: BackupPayload = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      userWorkouts: state.userWorkouts,
+      savedPlan: state.savedPlan,
+      favoriteExerciseIds: state.favoriteExerciseIds,
+      exerciseWeights: state.exerciseWeights,
+      workoutHistory: state.workoutHistory,
+    };
+    return JSON.stringify(payload, null, 2);
+  },
+
+  importBackupJson: (rawJson) => {
+    try {
+      const parsed = JSON.parse(rawJson) as Partial<BackupPayload>;
+      if (!parsed || typeof parsed !== 'object') {
+        return { ok: false, message: 'Arquivo JSON inválido.' };
+      }
+
+      const validWorkouts: Workout[] = Array.isArray(parsed.userWorkouts)
+        ? parsed.userWorkouts
+            .map((w) => WorkoutSchema.safeParse(w))
+            .filter((r) => r.success)
+            .map((r) => r.data)
+        : get().userWorkouts;
+
+      const validFavorites = Array.isArray(parsed.favoriteExerciseIds)
+        ? parsed.favoriteExerciseIds.filter((id): id is string => typeof id === 'string')
+        : get().favoriteExerciseIds;
+
+      const validWeights =
+        parsed.exerciseWeights && typeof parsed.exerciseWeights === 'object'
+          ? parsed.exerciseWeights
+          : get().exerciseWeights;
+
+      const validHistory = Array.isArray(parsed.workoutHistory)
+        ? parsed.workoutHistory
+        : get().workoutHistory;
+
+      const validPlan = parsed.savedPlan ?? get().savedPlan;
+
+      saveLocalUserWorkouts(validWorkouts);
+      writeJson(STORAGE_KEY_FAVORITES, validFavorites);
+      writeJson(STORAGE_KEY_WEIGHTS, validWeights);
+      writeJson(STORAGE_KEY_HISTORY, validHistory);
+      writeJson(STORAGE_KEY_PLAN, validPlan);
+
+      set({
+        userWorkouts: validWorkouts,
+        favoriteExerciseIds: validFavorites,
+        exerciseWeights: validWeights,
+        workoutHistory: validHistory,
+        savedPlan: validPlan,
+      });
+
+      return {
+        ok: true,
+        message: `Backup restaurado: ${validWorkouts.length} ficha(s) e ${validHistory.length} treino(s) no histórico.`,
+      };
+    } catch {
+      return { ok: false, message: 'Não foi possível ler o arquivo de backup.' };
+    }
   },
 }));

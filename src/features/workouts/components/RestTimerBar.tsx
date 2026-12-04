@@ -108,9 +108,9 @@ export function RestTimerBar() {
   return (
     <section
       aria-label="Cronômetro de descanso"
-      className={`overflow-hidden rounded-2xl border p-3 shadow-lg transition-colors ${
+      className={`overflow-hidden rounded-2xl border p-3 shadow-xl transition-colors ${
         justFinished
-          ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60'
+          ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950'
           : 'border-[var(--border-strong)] bg-[var(--bg-surface)]'
       }`}
     >

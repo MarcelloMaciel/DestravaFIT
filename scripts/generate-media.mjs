@@ -3,6 +3,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { Resvg } from '@resvg/resvg-js';
 import ffmpegPath from 'ffmpeg-static';
+import { buildExtra40Scenes } from './extra-40-scenes.mjs';
 
 const ROOT = process.cwd();
 const VIDEOS_DIR = path.join(ROOT, 'public', 'media', 'videos');
@@ -727,7 +728,7 @@ function encodeMp4(slug, exercise) {
       '-level', '3.1',
       '-pix_fmt', 'yuv420p',
       '-crf', '24',
-      '-preset', 'medium',
+      '-preset', 'fast',
       '-movflags', '+faststart',
       '-an',
       outPath,
@@ -836,18 +837,54 @@ function generatePwaIcons() {
 }
 
 async function main() {
-  console.log(`Gerando ${EXERCISES.length} vídeos MP4 H.264 + thumbnails WebP + ícones PWA...`);
-  generatePwaIcons();
+  const force = process.argv.includes('--force');
+  const extra40 = buildExtra40Scenes({
+    lerp,
+    ease,
+    pt,
+    limb,
+    joint,
+    glowSpot,
+    head,
+    dumbbell,
+    barbellEnd,
+    arrowVertical,
+    arrowHorizontal,
+  });
+  const allExercises = [...EXERCISES, ...extra40];
 
-  for (const ex of EXERCISES) {
-    const [mp4, thumb] = await Promise.all([
-      encodeMp4(ex.slug, ex),
-      encodeThumbWebp(ex.slug, ex),
-    ]);
-    console.log(`[OK] ${ex.slug}: ${mp4.sizeKb} KB (mp4) | ${thumb.sizeKb} KB (webp)`);
+  console.log(`Processando ${allExercises.length} exercícios (MP4 H.264 + WebP) + ícones PWA...`);
+  if (force || !fs.existsSync(path.join(ICONS_DIR, 'icon-512.png'))) {
+    generatePwaIcons();
   }
 
-  console.log('Geração de mídias concluída com sucesso!');
+  const pending = allExercises.filter((ex) => {
+    if (force) return true;
+    const mp4Exists = fs.existsSync(path.join(VIDEOS_DIR, `${ex.slug}.mp4`));
+    const thumbExists = fs.existsSync(path.join(THUMBS_DIR, `${ex.slug}.webp`));
+    return !mp4Exists || !thumbExists;
+  });
+
+  console.log(`Restam ${pending.length} exercício(s) para gerar (concorrência: 4 workers)...`);
+
+  let cursor = 0;
+  const CONCURRENCY = 4;
+  async function worker() {
+    while (cursor < pending.length) {
+      const idx = cursor++;
+      const ex = pending[idx];
+      const [mp4, thumb] = await Promise.all([
+        encodeMp4(ex.slug, ex),
+        encodeThumbWebp(ex.slug, ex),
+      ]);
+      console.log(
+        `[OK ${idx + 1}/${pending.length}] ${ex.slug}: ${mp4.sizeKb} KB (mp4) | ${thumb.sizeKb} KB (webp)`,
+      );
+    }
+  }
+
+  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, pending.length) }, () => worker()));
+  console.log(`Geração de mídias concluída com sucesso! Total no catálogo: ${allExercises.length}`);
 }
 
 main().catch((err) => {

@@ -8,14 +8,18 @@ import {
   hasAcceptedSafetyNotice,
   markSafetyNoticeAccepted,
 } from '@/features/onboarding/safetyStorage';
+import { PersonalizedPlanPage } from '@/features/planner/pages/PersonalizedPlanPage';
 import { ActiveWorkoutPage } from '@/features/workouts/pages/ActiveWorkoutPage';
 import { MyWorkoutsPage } from '@/features/workouts/pages/MyWorkoutsPage';
+import { AppErrorBoundary } from '@/shared/components/AppErrorBoundary';
 import { BottomNav } from '@/shared/components/BottomNav';
+import { OfflineBanner } from '@/shared/components/OfflineBanner';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    // window.scrollTo(0, 0) evita TypeError do valor 'instant' em Safari iOS < 15.4
+    window.scrollTo(0, 0);
   }, [pathname]);
   return null;
 }
@@ -32,6 +36,7 @@ export function AppRoutes() {
   return (
     <div className="min-h-[100dvh] bg-[var(--bg-app)] text-[var(--text-primary)]">
       <ScrollToTop />
+      <OfflineBanner />
 
       <main>
         <Routes>
@@ -40,6 +45,7 @@ export function AppRoutes() {
             element={<HomePage onOpenSafetyInfo={() => setReviewSafetyOpen(true)} />}
           />
           <Route path="/exercicio/:slug" element={<ExerciseDetailPage />} />
+          <Route path="/plano" element={<PersonalizedPlanPage />} />
           <Route path="/treinos" element={<MyWorkoutsPage />} />
           <Route path="/treino/:workoutId/ativo" element={<ActiveWorkoutPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
@@ -66,11 +72,13 @@ export function AppRoutes() {
 
 export function App() {
   return (
-    <ThemeProvider>
-      <BrowserRouter>
-        <AppRoutes />
-      </BrowserRouter>
-    </ThemeProvider>
+    <AppErrorBoundary>
+      <ThemeProvider>
+        <BrowserRouter>
+          <AppRoutes />
+        </BrowserRouter>
+      </ThemeProvider>
+    </AppErrorBoundary>
   );
 }
 

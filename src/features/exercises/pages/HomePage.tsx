@@ -2,17 +2,24 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ChevronRight,
-  ClipboardList,
   Dumbbell,
   Info,
   Moon,
   PlayCircle,
   RotateCcw,
+  Sparkles,
+  Star,
   Sun,
 } from 'lucide-react';
 import { useTheme } from '@/app/providers/themeContext';
 import { SEED_EXERCISES } from '@/data/seedExercises';
-import type { Equipment, MuscleGroup } from '@/domain/models/exercise';
+import {
+  DIFFICULTIES,
+  DIFFICULTY_META,
+  type Difficulty,
+  type Equipment,
+  type MuscleGroup,
+} from '@/domain/models/exercise';
 import { ExerciseCard } from '@/features/exercises/components/ExerciseCard';
 import { FilterChips } from '@/features/exercises/components/FilterChips';
 import { SearchBar } from '@/features/exercises/components/SearchBar';
@@ -20,6 +27,7 @@ import { useExerciseSearch } from '@/features/exercises/hooks/useExerciseSearch'
 import { useWorkoutStore } from '@/features/workouts/store/useWorkoutStore';
 import { Button } from '@/shared/components/Button';
 import { PwaInstallPrompt } from '@/shared/components/PwaInstallPrompt';
+import { triggerHapticTap } from '@/shared/platform/nativeBridge';
 
 interface HomePageProps {
   onOpenSafetyInfo: () => void;
@@ -28,24 +36,34 @@ interface HomePageProps {
 export function HomePage({ onOpenSafetyInfo }: HomePageProps) {
   const { theme, toggleTheme } = useTheme();
   const activeSession = useWorkoutStore((s) => s.activeSession);
-  const userWorkouts = useWorkoutStore((s) => s.userWorkouts);
+  const savedPlan = useWorkoutStore((s) => s.savedPlan);
+  const favoriteIds = useWorkoutStore((s) => s.favoriteExerciseIds);
 
   const [query, setQuery] = useState('');
   const [selectedMuscle, setSelectedMuscle] = useState<MuscleGroup | null>(null);
   const [selectedEquipment, setSelectedEquipment] = useState<Equipment | null>(null);
+  const [selectedDifficulty, setSelectedDifficulty] = useState<Difficulty | null>(null);
+  const [onlyFavorites, setOnlyFavorites] = useState(false);
 
   const filteredExercises = useExerciseSearch(SEED_EXERCISES, {
     query,
     muscleGroup: selectedMuscle,
     equipment: selectedEquipment,
+    difficulty: selectedDifficulty,
+    onlyFavorites,
+    favoriteIds,
   });
 
-  const hasFilters = Boolean(query.trim() || selectedMuscle || selectedEquipment);
+  const hasFilters = Boolean(
+    query.trim() || selectedMuscle || selectedEquipment || selectedDifficulty || onlyFavorites,
+  );
 
   const clearAllFilters = () => {
     setQuery('');
     setSelectedMuscle(null);
     setSelectedEquipment(null);
+    setSelectedDifficulty(null);
+    setOnlyFavorites(false);
   };
 
   return (
@@ -61,7 +79,7 @@ export function HomePage({ onOpenSafetyInfo }: HomePageProps) {
               Academia Blindão
             </h1>
             <p className="text-xs font-medium text-[var(--text-muted)]">
-              Guia visual rápido para iniciantes
+              {SEED_EXERCISES.length} exercícios visuais · Guia para iniciantes
             </p>
           </div>
         </div>
@@ -91,12 +109,12 @@ export function HomePage({ onOpenSafetyInfo }: HomePageProps) {
         </div>
       </header>
 
-      {/* Atalho rápido para Treino Ativo ou Meus Treinos */}
+      {/* Atalhos rápidos: Treino Ativo + Plano Personalizado por Foco */}
       <section className="mb-4 space-y-2.5">
-        {activeSession ? (
+        {activeSession && (
           <Link
             to={`/treino/${activeSession.workoutId}/ativo`}
-            className="flex min-h-[64px] items-center justify-between gap-3 rounded-2xl bg-[var(--accent)] px-4 py-3 text-[var(--accent-contrast)] shadow-md transition-transform active:scale-[0.99]"
+            className="flex min-h-[62px] items-center justify-between gap-3 rounded-2xl bg-[var(--accent)] px-4 py-3 text-[var(--accent-contrast)] shadow-md transition-transform active:scale-[0.99]"
           >
             <div className="flex min-w-0 items-center gap-3">
               <PlayCircle className="h-7 w-7 shrink-0" />
@@ -113,29 +131,29 @@ export function HomePage({ onOpenSafetyInfo }: HomePageProps) {
               Continuar
             </span>
           </Link>
-        ) : (
-          <Link
-            to="/treinos"
-            className="flex min-h-[60px] items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 shadow-xs transition-colors hover:border-[var(--accent)] active:scale-[0.99]"
-          >
-            <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent)]/15 text-[var(--accent)]">
-                <ClipboardList className="h-5 w-5" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-sm font-bold text-[var(--text-primary)]">
-                  Meus Treinos e Fichas Prontas
-                </p>
-                <p className="truncate text-xs text-[var(--text-muted)]">
-                  {userWorkouts.length > 0
-                    ? `${userWorkouts.length} ficha(s) criada(s) + 3 treinos para iniciantes`
-                    : 'Comece com "Adaptação Full Body" ou monte sua ficha A/B/C'}
-                </p>
-              </div>
-            </div>
-            <ChevronRight className="h-5 w-5 shrink-0 text-[var(--text-muted)]" />
-          </Link>
         )}
+
+        <Link
+          to="/plano"
+          className="flex min-h-[62px] items-center justify-between gap-3 rounded-2xl border border-[var(--accent)]/40 bg-[var(--bg-surface)] px-4 py-3 shadow-xs transition-colors hover:border-[var(--accent)] active:scale-[0.99]"
+        >
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent)]/15 text-[var(--accent)]">
+              <Sparkles className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-extrabold text-[var(--text-primary)]">
+                {savedPlan ? savedPlan.title : 'Montar Meu Plano Personalizado'}
+              </p>
+              <p className="truncate text-xs text-[var(--text-muted)]">
+                {savedPlan
+                  ? `${savedPlan.workouts.length} treinos prontos para o seu foco · Ver agenda`
+                  : 'Escolha seu foco, dias e equipamentos em 30 segundos'}
+              </p>
+            </div>
+          </div>
+          <ChevronRight className="h-5 w-5 shrink-0 text-[var(--accent)]" />
+        </Link>
 
         <PwaInstallPrompt />
       </section>
@@ -149,6 +167,48 @@ export function HomePage({ onOpenSafetyInfo }: HomePageProps) {
           selectedEquipment={selectedEquipment}
           onSelectEquipment={setSelectedEquipment}
         />
+
+        {/* Linha rápida: Favoritos + Nível */}
+        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
+          <button
+            type="button"
+            aria-pressed={onlyFavorites}
+            onClick={() => {
+              void triggerHapticTap();
+              setOnlyFavorites((prev) => !prev);
+            }}
+            className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-colors cursor-pointer ${
+              onlyFavorites
+                ? 'border-amber-500 bg-amber-500 text-slate-950'
+                : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
+            }`}
+          >
+            <Star className={`h-3.5 w-3.5 ${onlyFavorites ? 'fill-current' : ''}`} />
+            Favoritos{favoriteIds.length > 0 ? ` (${favoriteIds.length})` : ''}
+          </button>
+
+          {DIFFICULTIES.map((diff) => {
+            const active = selectedDifficulty === diff;
+            return (
+              <button
+                key={diff}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  void triggerHapticTap();
+                  setSelectedDifficulty(active ? null : diff);
+                }}
+                className={`min-h-[38px] shrink-0 rounded-full border px-3 text-xs font-bold transition-colors cursor-pointer ${
+                  active
+                    ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-contrast)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
+                }`}
+              >
+                {DIFFICULTY_META[diff].label}
+              </button>
+            );
+          })}
+        </div>
       </section>
 
       {/* Contador de resultados + botão limpar */}
@@ -186,7 +246,7 @@ export function HomePage({ onOpenSafetyInfo }: HomePageProps) {
             frente&rdquo; ou limpe os filtros selecionados.
           </p>
           <Button variant="primary" size="md" onClick={clearAllFilters} className="mt-4">
-            Ver todos os exercícios
+            Ver todos os {SEED_EXERCISES.length} exercícios
           </Button>
         </div>
       )}

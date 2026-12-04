@@ -31,17 +31,30 @@ export function ExercisePlayer({ exercise, compact = false }: ExercisePlayerProp
     setMediaError(false);
   }, [exercise.id]);
 
-  // Configura atributos críticos iOS + tenta autoplay seguro (trata Low Power Mode)
+  // Configura atributos críticos iOS + respeita prefers-reduced-motion + trata Low Power Mode
   useEffect(() => {
     if (exercise.mediaType !== 'video') return;
     const video = videoRef.current;
     if (!video) return;
 
-    // Garante compatibilidade com WebViews iOS mais antigos
-    video.setAttribute('playsinline', 'true');
-    video.setAttribute('webkit-playsinline', 'true');
+    // Garante compatibilidade máxima em Safari iOS 13–18 e WKWebView (Capacitor)
+    video.setAttribute('playsinline', '');
+    video.setAttribute('webkit-playsinline', '');
+    video.setAttribute('muted', '');
+    video.defaultMuted = true;
     video.muted = true;
     video.playbackRate = isSlowMotion ? 0.5 : 1.0;
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReducedMotion) {
+      video.pause();
+      setIsPlaying(false);
+      return;
+    }
 
     if (isPlaying) {
       const playPromise = video.play();

@@ -68,8 +68,8 @@ export default defineConfig({
                 statuses: [200],
               },
               expiration: {
-                maxEntries: 40,
-                maxAgeSeconds: 60 * 60 * 24 * 30, // 30 dias
+                maxEntries: 80,
+                maxAgeSeconds: 60 * 60 * 24 * 30, // 30 dias (cobre todos os 60 exercícios + margem)
               },
             },
           },
@@ -82,7 +82,7 @@ export default defineConfig({
                 statuses: [0, 200],
               },
               expiration: {
-                maxEntries: 80,
+                maxEntries: 120,
                 maxAgeSeconds: 60 * 60 * 24 * 60,
               },
             },

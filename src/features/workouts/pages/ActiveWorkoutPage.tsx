@@ -1,16 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
+  ArrowRightLeft,
   CheckCircle2,
   RotateCcw,
   Sun,
   Trophy,
 } from 'lucide-react';
-import { SEED_EXERCISES_BY_ID } from '@/data/seedExercises';
-import type { Exercise } from '@/domain/models/exercise';
+import { SEED_EXERCISES, SEED_EXERCISES_BY_ID } from '@/data/seedExercises';
+import { EQUIPMENT_META, type Exercise } from '@/domain/models/exercise';
 import { ExecutionGuide } from '@/features/exercises/components/ExecutionGuide';
 import { ExercisePlayer } from '@/features/exercises/components/ExercisePlayer';
+import { findExerciseSubstitutes } from '@/features/exercises/utils/substitutes';
 import { ActiveExerciseRow } from '@/features/workouts/components/ActiveExerciseRow';
 import { RestTimerBar } from '@/features/workouts/components/RestTimerBar';
 import { useWorkoutStore } from '@/features/workouts/store/useWorkoutStore';
@@ -19,7 +21,9 @@ import { Button } from '@/shared/components/Button';
 import {
   releaseScreenWakeLock,
   requestScreenWakeLock,
+  triggerHapticSuccess,
 } from '@/shared/platform/nativeBridge';
+import { resolveMediaUrl } from '@/shared/platform/supabaseClient';
 import { unlockAudioContext } from '@/shared/utils/audioBeep';
 
 export function ActiveWorkoutPage() {
@@ -28,13 +32,22 @@ export function ActiveWorkoutPage() {
 
   const getWorkoutById = useWorkoutStore((s) => s.getWorkoutById);
   const activeSession = useWorkoutStore((s) => s.activeSession);
+  const exerciseWeights = useWorkoutStore((s) => s.exerciseWeights);
+  const savedPlan = useWorkoutStore((s) => s.savedPlan);
+
   const startSession = useWorkoutStore((s) => s.startSession);
   const toggleCompletedItem = useWorkoutStore((s) => s.toggleCompletedItem);
+  const toggleSetForItem = useWorkoutStore((s) => s.toggleSetForItem);
+  const substituteSessionExercise = useWorkoutStore((s) => s.substituteSessionExercise);
+  const setExerciseWeight = useWorkoutStore((s) => s.setExerciseWeight);
   const resetSessionChecklist = useWorkoutStore((s) => s.resetSessionChecklist);
   const finishSession = useWorkoutStore((s) => s.finishSession);
   const startRestTimer = useWorkoutStore((s) => s.startRestTimer);
 
   const [expandedExercise, setExpandedExercise] = useState<Exercise | null>(null);
+  const [subTarget, setSubTarget] = useState<{ itemId: string; exercise: Exercise } | null>(
+    null,
+  );
   const [keepAwake, setKeepAwake] = useState(false);
 
   const workout = workoutId ? getWorkoutById(workoutId) : undefined;
@@ -45,12 +58,38 @@ export function ActiveWorkoutPage() {
     }
   }, [workout, startSession]);
 
+  // Re-adquire Wake Lock automaticamente se o usuário voltar de outra aba/tela bloqueada (padrão iOS/W3C)
+  useEffect(() => {
+    if (!keepAwake) return;
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void requestScreenWakeLock();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [keepAwake]);
+
   // Libera Wake Lock automaticamente ao sair da tela de treino
   useEffect(() => {
     return () => {
       void releaseScreenWakeLock();
     };
   }, []);
+
+  const substitutesList = useMemo(() => {
+    if (!subTarget) return [];
+    const avoidJoint =
+      savedPlan?.profile.jointProtection && savedPlan.profile.jointProtection !== 'nenhuma'
+        ? savedPlan.profile.jointProtection
+        : null;
+    return findExerciseSubstitutes(subTarget.exercise, SEED_EXERCISES, {
+      limit: 5,
+      avoidJoint,
+    });
+  }, [subTarget, savedPlan]);
 
   if (!workout) {
     return (
@@ -66,6 +105,9 @@ export function ActiveWorkoutPage() {
   }
 
   const completedIds = activeSession?.completedItemIds ?? [];
+  const completedSetsMap = activeSession?.completedSetsByItem ?? {};
+  const substitutedMap = activeSession?.substitutedExercises ?? {};
+
   const totalCount = workout.items.length;
   const completedCount = workout.items.filter((i) => completedIds.includes(i.id)).length;
   const progressPct = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
@@ -83,12 +125,12 @@ export function ActiveWorkoutPage() {
 
   const handleFinish = () => {
     void releaseScreenWakeLock();
-    finishSession();
+    finishSession(totalCount);
     navigate('/treinos');
   };
 
   return (
-    <div className="mx-auto max-w-xl px-4 pt-2 pb-[calc(14.5rem+env(safe-area-inset-bottom,0px))] safe-top">
+    <div className="mx-auto max-w-xl px-4 pt-2 pb-[calc(15rem+env(safe-area-inset-bottom,0px))] safe-top">
       {/* Cabeçalho + Barra de Progresso */}
       <header className="mb-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
@@ -169,7 +211,7 @@ export function ActiveWorkoutPage() {
             className="mt-3 w-full"
           >
             <CheckCircle2 className="h-4 w-4" />
-            Finalizar e voltar para fichas
+            Finalizar e salvar no histórico
           </Button>
         </div>
       )}
@@ -177,23 +219,36 @@ export function ActiveWorkoutPage() {
       {/* Checklist Ativo */}
       <section aria-label="Checklist de exercícios" className="space-y-3">
         {workout.items.map((item, idx) => {
-          const ex = SEED_EXERCISES_BY_ID[item.exerciseId];
+          const effectiveExId = substitutedMap[item.id] ?? item.exerciseId;
+          const ex = SEED_EXERCISES_BY_ID[effectiveExId];
           if (!ex) return null;
           const isCompleted = completedIds.includes(item.id);
+          const doneSets = completedSetsMap[item.id] ?? (isCompleted ? item.sets : 0);
           return (
             <ActiveExerciseRow
               key={item.id}
               item={item}
               exercise={ex}
+              isSubstituted={Boolean(substitutedMap[item.id])}
               index={idx}
               completed={isCompleted}
+              completedSets={doneSets}
+              savedWeight={exerciseWeights[ex.id] ?? ''}
+              onWeightChange={(val) => setExerciseWeight(ex.id, val)}
+              onToggleSet={(setIdx) => {
+                const incremented = toggleSetForItem(item.id, setIdx, item.sets);
+                if (incremented) {
+                  unlockAudioContext();
+                }
+              }}
               onToggleComplete={() => {
-                const newlyDone = toggleCompletedItem(item.id);
+                const newlyDone = toggleCompletedItem(item.id, item.sets);
                 if (newlyDone) {
                   unlockAudioContext();
                 }
               }}
               onExpandExecution={() => setExpandedExercise(ex)}
+              onOpenSubstitutes={() => setSubTarget({ itemId: item.id, exercise: ex })}
               onStartRest={(sec) => {
                 unlockAudioContext();
                 startRestTimer(sec);
@@ -230,6 +285,49 @@ export function ActiveWorkoutPage() {
             <ExecutionGuide exercise={expandedExercise} />
           </div>
         )}
+      </BottomSheet>
+
+      {/* Bottom Sheet de Substituição Rápida (Aparelho ocupado!) */}
+      <BottomSheet
+        open={subTarget !== null}
+        onClose={() => setSubTarget(null)}
+        title="Aparelho ocupado? Trocar agora"
+        subtitle={
+          subTarget
+            ? `Opções equivalentes para ${subTarget.exercise.name} (válido só neste treino)`
+            : undefined
+        }
+      >
+        <div className="space-y-2.5">
+          {substitutesList.map((sub) => (
+            <button
+              key={sub.id}
+              type="button"
+              onClick={() => {
+                if (!subTarget) return;
+                substituteSessionExercise(subTarget.itemId, sub.id);
+                void triggerHapticSuccess();
+                setSubTarget(null);
+              }}
+              className="flex min-h-[64px] w-full items-center gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] p-2.5 text-left transition-colors hover:border-[var(--accent)] cursor-pointer"
+            >
+              <img
+                src={resolveMediaUrl(sub.thumbnailUrl)}
+                alt={sub.name}
+                className="aspect-[4/3] w-16 shrink-0 rounded-xl object-cover"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-bold text-[var(--text-primary)]">
+                  {sub.name}
+                </p>
+                <p className="text-xs text-[var(--text-muted)]">
+                  {EQUIPMENT_META[sub.equipment].label} · {sub.primaryMuscle}
+                </p>
+              </div>
+              <ArrowRightLeft className="h-4 w-4 shrink-0 text-[var(--accent)]" />
+            </button>
+          ))}
+        </div>
       </BottomSheet>
     </div>
   );

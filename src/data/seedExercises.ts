@@ -1,6 +1,33 @@
-import { ExerciseSchema, type Exercise } from '@/domain/models/exercise';
+import { ExerciseSchema, type Exercise, type JointConcern, type MovementPattern } from '@/domain/models/exercise';
+import { EXTRA_40_EXERCISES } from './seedExercisesExtra';
 
-const RAW_EXERCISES: Exercise[] = [
+const BASE_METADATA_ENRICHMENT: Record<
+  string,
+  { jointCaution: JointConcern[]; movementPattern: MovementPattern }
+> = {
+  'agachamento-livre': { jointCaution: ['joelhos'], movementPattern: 'agachar' },
+  'puxada-frontal-polia': { jointCaution: [], movementPattern: 'puxar' },
+  'supino-reto-halteres': { jointCaution: [], movementPattern: 'empurrar' },
+  'desenvolvimento-ombros-halteres': { jointCaution: ['ombros'], movementPattern: 'empurrar' },
+  'prancha-abdominal': { jointCaution: [], movementPattern: 'core' },
+  'flexao-de-bracos': { jointCaution: ['ombros'], movementPattern: 'empurrar' },
+  'supino-reto-barra': { jointCaution: ['ombros'], movementPattern: 'empurrar' },
+  'supino-maquina-articulado': { jointCaution: [], movementPattern: 'empurrar' },
+  'remada-baixa-polia': { jointCaution: [], movementPattern: 'puxar' },
+  'remada-unilateral-halter': { jointCaution: [], movementPattern: 'puxar' },
+  'remada-curvada-barra': { jointCaution: ['lombar'], movementPattern: 'puxar' },
+  'leg-press-45': { jointCaution: [], movementPattern: 'agachar' },
+  'cadeira-extensora': { jointCaution: ['joelhos'], movementPattern: 'isolado' },
+  'afundo-halteres': { jointCaution: ['joelhos'], movementPattern: 'agachar' },
+  'agachamento-barra-livre': { jointCaution: ['joelhos', 'lombar'], movementPattern: 'agachar' },
+  'elevacao-lateral-halteres': { jointCaution: [], movementPattern: 'isolado' },
+  'rosca-direta-barra': { jointCaution: [], movementPattern: 'isolado' },
+  'triceps-polia-corda': { jointCaution: [], movementPattern: 'isolado' },
+  'rosca-alternada-halteres': { jointCaution: [], movementPattern: 'isolado' },
+  'abdominal-supra-solo': { jointCaution: [], movementPattern: 'core' },
+};
+
+const RAW_EXERCISES: Omit<Exercise, 'jointCaution' | 'movementPattern'>[] = [
   {
     id: '11111111-1111-4111-8111-000000000001',
     slug: 'agachamento-livre',
@@ -586,10 +613,17 @@ const RAW_EXERCISES: Exercise[] = [
   },
 ];
 
-// Valida todo o catálogo seed em tempo de inicialização (fail-fast contra inconsistências)
-export const SEED_EXERCISES: Exercise[] = RAW_EXERCISES.map((item) =>
-  ExerciseSchema.parse(item),
-);
+// Combina os 20 exercícios base + os 40 novos (60 no total) e valida tudo via Zod (fail-fast)
+export const SEED_EXERCISES: Exercise[] = [
+  ...RAW_EXERCISES.map((item) => {
+    const extra = BASE_METADATA_ENRICHMENT[item.slug] ?? {
+      jointCaution: [],
+      movementPattern: 'isolado' as MovementPattern,
+    };
+    return ExerciseSchema.parse({ ...item, ...extra });
+  }),
+  ...EXTRA_40_EXERCISES.map((item) => ExerciseSchema.parse(item)),
+];
 
 export const SEED_EXERCISES_BY_ID: Record<string, Exercise> = Object.fromEntries(
   SEED_EXERCISES.map((ex) => [ex.id, ex]),

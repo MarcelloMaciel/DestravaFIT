@@ -7,16 +7,18 @@ export const WorkoutExerciseItemSchema = z.object({
   sets: z.number().int().min(1).max(20),
   reps: z.string().min(1).max(24),
   restSeconds: z.number().int().min(15).max(600),
-  notes: z.string().max(180).default(''),
+  notes: z.string().max(220).default(''),
 });
 
 export type WorkoutExerciseItem = z.infer<typeof WorkoutExerciseItemSchema>;
 
 export const WorkoutSchema = z.object({
   id: z.string().min(1),
-  name: z.string().min(2).max(80),
-  description: z.string().max(240).default(''),
+  name: z.string().min(2).max(96),
+  description: z.string().max(280).default(''),
   isTemplate: z.boolean().default(false),
+  /** Marca se esta ficha veio do Gerador de Plano Personalizado */
+  fromPlanId: z.string().optional(),
   targetLevel: z.enum(DIFFICULTIES).default('iniciante'),
   items: z.array(WorkoutExerciseItemSchema),
   createdAt: z.string(),
@@ -30,6 +32,20 @@ export interface ActiveWorkoutSession {
   workoutName: string;
   startedAt: number;
   completedItemIds: string[];
+  /** Quantidade de séries concluídas por item (opcional para rastreio granular) */
+  completedSetsByItem: Record<string, number>;
+  /** Substituições temporárias nesta sessão (itemId -> novo exerciseId) quando o aparelho está ocupado */
+  substitutedExercises: Record<string, string>;
+}
+
+export interface CompletedWorkoutRecord {
+  id: string;
+  workoutId: string;
+  workoutName: string;
+  completedAt: string;
+  durationMinutes: number;
+  completedCount: number;
+  totalCount: number;
 }
 
 export interface RestTimerState {

@@ -65,4 +65,30 @@ describe('Fluxo ponta a ponta do aplicativo', () => {
     fireEvent.click(screen.getByRole('button', { name: '90s' }));
     expect(screen.getByTestId('rest-timer-display')).toHaveTextContent('01:30');
   });
+
+  it('monta e aplica um Plano Personalizado por foco completo via wizard /plano', () => {
+    window.localStorage.setItem('blindao.safety_accepted.v1', 'true');
+    renderAt('/plano');
+
+    // Passo 1: Foco Glúteos & Pernas
+    fireEvent.click(screen.getByRole('button', { name: /Foco Glúteos & Pernas/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Próximo/i }));
+
+    // Passo 2: 4x semana
+    fireEvent.click(screen.getByRole('button', { name: /4x/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Próximo/i }));
+
+    // Passo 3: Equipamentos e tempo
+    fireEvent.click(screen.getByRole('button', { name: /Próximo/i }));
+
+    // Passo 4: Proteger joelhos + Gerar
+    fireEvent.click(screen.getByRole('button', { name: /Proteger joelhos/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Gerar Meu Plano/i }));
+
+    expect(screen.getByText(/Plano Glúteos & Pernas · 4x\/semana/i)).toBeInTheDocument();
+    expect(screen.getByText(/Agenda Semanal Sugerida/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Aplicar plano em Meus Treinos/i }));
+    expect(screen.getByText(/Seu plano ativo/i)).toBeInTheDocument();
+  });
 });

@@ -1,29 +1,42 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import {
+  ChevronRight,
   Copy,
+  Download,
+  Flame,
   Play,
   Plus,
   Sparkles,
   Trash2,
+  Upload,
 } from 'lucide-react';
 import { SEED_EXERCISES_BY_ID } from '@/data/seedExercises';
 import { TEMPLATE_WORKOUTS } from '@/data/seedWorkouts';
 import type { Workout } from '@/domain/models/workout';
 import { WorkoutBuilderModal } from '@/features/workouts/components/WorkoutBuilderModal';
 import { useWorkoutStore } from '@/features/workouts/store/useWorkoutStore';
+import { BottomSheet } from '@/shared/components/BottomSheet';
 import { Button } from '@/shared/components/Button';
-import { triggerHapticTap } from '@/shared/platform/nativeBridge';
+import { triggerHapticSuccess, triggerHapticTap } from '@/shared/platform/nativeBridge';
 
 export function MyWorkoutsPage() {
   const navigate = useNavigate();
   const userWorkouts = useWorkoutStore((s) => s.userWorkouts);
+  const savedPlan = useWorkoutStore((s) => s.savedPlan);
+  const workoutHistory = useWorkoutStore((s) => s.workoutHistory);
+
   const startSession = useWorkoutStore((s) => s.startSession);
   const cloneTemplate = useWorkoutStore((s) => s.cloneTemplate);
   const deleteWorkout = useWorkoutStore((s) => s.deleteWorkout);
+  const exportBackupJson = useWorkoutStore((s) => s.exportBackupJson);
+  const importBackupJson = useWorkoutStore((s) => s.importBackupJson);
 
   const [builderOpen, setBuilderOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [backupOpen, setBackupOpen] = useState(false);
+  const [backupFeedback, setBackupFeedback] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const handleStartWorkout = (workout: Workout) => {
     void triggerHapticTap();
@@ -49,6 +62,28 @@ export function MyWorkoutsPage() {
     }
   };
 
+  const handleDownloadBackup = () => {
+    const json = exportBackupJson();
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `academia-blindao-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+    void triggerHapticSuccess();
+    setBackupFeedback('Backup baixado com sucesso!');
+  };
+
+  const handleImportFile = async (file: File) => {
+    const text = await file.text();
+    const res = importBackupJson(text);
+    setBackupFeedback(res.message);
+    if (res.ok) {
+      void triggerHapticSuccess();
+    }
+  };
+
   const renderExercisePreview = (workout: Workout) => {
     const names = workout.items
       .slice(0, 3)
@@ -58,16 +93,18 @@ export function MyWorkoutsPage() {
     return `${names.join(' · ')}${extra > 0 ? ` +${extra}` : ''}`;
   };
 
+  const lastSession = workoutHistory[0];
+
   return (
     <div className="mx-auto max-w-xl px-4 pt-4 pb-nav-safe safe-top">
       {/* Cabeçalho */}
-      <header className="mb-5 flex items-center justify-between gap-3">
-        <div>
+      <header className="mb-4 flex items-center justify-between gap-2">
+        <div className="min-w-0">
           <h1 className="text-2xl font-extrabold tracking-tight text-[var(--text-primary)]">
             Meus Treinos
           </h1>
           <p className="text-sm text-[var(--text-muted)]">
-            Monte fichas A, B, C ou comece pelos treinos prontos
+            Monte fichas A, B, C ou siga seu plano
           </p>
         </div>
 
@@ -83,11 +120,68 @@ export function MyWorkoutsPage() {
         </Button>
       </header>
 
+      {/* Card rápido: Plano Personalizado + Consistência */}
+      <section className="mb-5 space-y-2.5">
+        <Link
+          to="/plano"
+          className="flex min-h-[60px] items-center justify-between gap-3 rounded-2xl border border-[var(--accent)]/40 bg-[var(--bg-surface)] px-4 py-3 shadow-xs transition-colors hover:border-[var(--accent)]"
+        >
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent)]/15 text-[var(--accent)]">
+              <Sparkles className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-extrabold text-[var(--text-primary)]">
+                {savedPlan ? savedPlan.title : 'Gerar Plano Personalizado por Foco'}
+              </p>
+              <p className="truncate text-xs text-[var(--text-muted)]">
+                {savedPlan
+                  ? 'Ver agenda semanal ou ajustar seu objetivo'
+                  : 'Montamos suas fichas conforme objetivo, dias e equipamentos'}
+              </p>
+            </div>
+          </div>
+          <ChevronRight className="h-5 w-5 shrink-0 text-[var(--accent)]" />
+        </Link>
+
+        {workoutHistory.length > 0 && lastSession && (
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                <Flame className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-extrabold text-[var(--text-primary)]">
+                  {workoutHistory.length}{' '}
+                  {workoutHistory.length === 1 ? 'treino concluído' : 'treinos concluídos'}
+                </p>
+                <p className="truncate text-xs text-[var(--text-muted)]">
+                  Último: {lastSession.workoutName} ({lastSession.durationMinutes} min)
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+      </section>
+
       {/* Seção 1: Minhas Fichas Personalizadas */}
       <section className="mb-7">
-        <h2 className="mb-3 text-xs font-extrabold uppercase tracking-wide text-[var(--text-muted)]">
-          Minhas Fichas ({userWorkouts.length})
-        </h2>
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <h2 className="text-xs font-extrabold uppercase tracking-wide text-[var(--text-muted)]">
+            Minhas Fichas ({userWorkouts.length})
+          </h2>
+          <button
+            type="button"
+            onClick={() => {
+              setBackupFeedback(null);
+              setBackupOpen(true);
+            }}
+            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2 text-xs font-bold text-[var(--text-muted)] hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Backup
+          </button>
+        </div>
 
         {userWorkouts.length > 0 ? (
           <div className="space-y-3">
@@ -98,6 +192,12 @@ export function MyWorkoutsPage() {
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
+                    {wk.fromPlanId && (
+                      <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-[var(--accent)]/15 px-2 py-0.5 text-[10px] font-extrabold text-[var(--accent)]">
+                        <Sparkles className="h-3 w-3" />
+                        Do Meu Plano
+                      </span>
+                    )}
                     <h3 className="text-base font-extrabold text-[var(--text-primary)]">
                       {wk.name}
                     </h3>
@@ -137,11 +237,7 @@ export function MyWorkoutsPage() {
                     <Play className="h-4 w-4 fill-current" />
                     Iniciar Modo Treino
                   </Button>
-                  <Button
-                    variant="outline"
-                    size="md"
-                    onClick={() => handleEdit(wk.id)}
-                  >
+                  <Button variant="outline" size="md" onClick={() => handleEdit(wk.id)}>
                     Editar
                   </Button>
                 </div>
@@ -154,8 +250,8 @@ export function MyWorkoutsPage() {
               Nenhuma ficha personalizada ainda
             </p>
             <p className="mt-1 text-xs text-[var(--text-muted)]">
-              Crie sua ficha do zero ou clique em &ldquo;Personalizar&rdquo; em qualquer
-              treino pronto abaixo.
+              Crie sua ficha do zero, use o gerador de Plano Personalizado acima ou
+              duplique um treino pronto abaixo.
             </p>
             <Button variant="primary" size="md" onClick={handleCreateNew} className="mt-3.5">
               <Plus className="h-4 w-4" />
@@ -231,6 +327,64 @@ export function MyWorkoutsPage() {
           editingWorkoutId={editingId}
         />
       )}
+
+      {/* Bottom Sheet de Backup / Restauração (Portabilidade entre dispositivos e proteção Safari) */}
+      <BottomSheet
+        open={backupOpen}
+        onClose={() => setBackupOpen(false)}
+        title="Backup e Restauração"
+        subtitle="Salve suas fichas, cargas, favoritos e plano sem precisar de conta"
+      >
+        <div className="space-y-4">
+          <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+            Seus dados ficam salvos localmente no aparelho. Faça um backup em JSON sempre
+            que quiser transferir seus treinos para outro celular ou garantir segurança extra.
+          </p>
+
+          {backupFeedback && (
+            <p
+              role="status"
+              className="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2.5 text-xs font-bold text-emerald-800 dark:text-emerald-200"
+            >
+              {backupFeedback}
+            </p>
+          )}
+
+          <div className="space-y-2.5">
+            <Button
+              variant="primary"
+              size="lg"
+              onClick={handleDownloadBackup}
+              className="w-full"
+            >
+              <Download className="h-5 w-5" />
+              Exportar backup (.json)
+            </Button>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) void handleImportFile(file);
+                e.target.value = '';
+              }}
+            />
+
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={() => fileInputRef.current?.click()}
+              className="w-full"
+            >
+              <Upload className="h-5 w-5" />
+              Restaurar de arquivo (.json)
+            </Button>
+          </div>
+        </div>
+      </BottomSheet>
     </div>
   );
 }
