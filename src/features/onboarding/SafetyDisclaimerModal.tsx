@@ -38,7 +38,7 @@ export function SafetyDisclaimerModal({
         <div className="flex items-start gap-3 rounded-2xl border border-[var(--warning-border)] bg-[var(--warning-bg)] p-4 text-[var(--warning-text)]">
           <ShieldAlert className="mt-0.5 h-6 w-6 shrink-0" />
           <p className="text-sm font-medium leading-relaxed">
-            O <strong>Academia Blindão</strong> tem caráter exclusivamente{' '}
+            O <strong>DestravaFIT</strong> tem caráter exclusivamente{' '}
             <strong>educativo e visual</strong> para ajudar iniciantes a reconhecerem
             exercícios e lembrarem sua execução básica.
           </p>

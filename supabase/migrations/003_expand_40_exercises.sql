@@ -1,5 +1,5 @@
 -- ============================================================================
--- Academia Blindão — Expansão do Catálogo (+40 Exercícios | Total: 60)
+-- DestravaFIT — Expansão do Catálogo (+40 Exercícios | Total: 60)
 -- Gerado automaticamente a partir de src/data/seedExercisesExtra.ts
 -- ============================================================================
 

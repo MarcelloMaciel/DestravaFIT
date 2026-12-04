@@ -1,4 +1,4 @@
-# Arquitetura, Modelo de Dados e Estratégia de Mídia — Academia Blindão
+# Arquitetura, Modelo de Dados e Estratégia de Mídia — DestravaFIT
 
 ## 1. Stack Consolidada (Base Única Web + PWA + iOS)
 - **Frontend:** React 19 + Vite + TypeScript (strict) + Tailwind CSS v4 (Mobile-First).

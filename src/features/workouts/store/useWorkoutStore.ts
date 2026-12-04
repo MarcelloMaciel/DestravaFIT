@@ -15,12 +15,12 @@ import {
 } from '@/domain/repositories/workoutRepo';
 import type { GeneratedPlan } from '@/features/planner/planGenerator';
 
-const STORAGE_KEY_SESSION = 'blindao.active_session.v1';
-const STORAGE_KEY_TIMER = 'blindao.rest_timer.v1';
-const STORAGE_KEY_PLAN = 'blindao.saved_plan.v1';
-const STORAGE_KEY_FAVORITES = 'blindao.favorites.v1';
-const STORAGE_KEY_WEIGHTS = 'blindao.exercise_weights.v1';
-const STORAGE_KEY_HISTORY = 'blindao.workout_history.v1';
+const STORAGE_KEY_SESSION = 'destravafit.active_session.v1';
+const STORAGE_KEY_TIMER = 'destravafit.rest_timer.v1';
+const STORAGE_KEY_PLAN = 'destravafit.saved_plan.v1';
+const STORAGE_KEY_FAVORITES = 'destravafit.favorites.v1';
+const STORAGE_KEY_WEIGHTS = 'destravafit.exercise_weights.v1';
+const STORAGE_KEY_HISTORY = 'destravafit.workout_history.v1';
 
 function createId(prefix: string): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {

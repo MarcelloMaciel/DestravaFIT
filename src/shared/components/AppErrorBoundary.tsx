@@ -26,8 +26,8 @@ export class AppErrorBoundary extends Component<Props, State> {
 
   private handleSafeReset = () => {
     try {
-      window.localStorage.removeItem('blindao.active_session.v1');
-      window.localStorage.removeItem('blindao.rest_timer.v1');
+      window.localStorage.removeItem('destravafit.active_session.v1');
+      window.localStorage.removeItem('destravafit.rest_timer.v1');
     } catch {
       // Ignorado
     }

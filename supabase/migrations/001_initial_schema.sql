@@ -1,5 +1,5 @@
 -- ============================================================================
--- Academia Blindão — Schema Inicial (PostgreSQL / Supabase)
+-- DestravaFIT — Schema Inicial (PostgreSQL / Supabase)
 -- Inclui: catálogo de exercícios com busca tolerante a apelidos/acentos,
 -- fichas prontas e personalizadas, sessões de treino e RLS completo.
 -- ============================================================================

@@ -807,7 +807,7 @@ function generatePwaIcons() {
       <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
         <rect width="${size}" height="${size}" rx="${maskable ? 0 : Math.round(size * 0.22)}" fill="#0F172A" />
         <g transform="translate(${pad}, ${pad}) scale(${scale})">
-          <!-- Escudo geométrico Blindão -->
+          <!-- Escudo geométrico DestravaFIT -->
           <path d="M256 54 L424 114 V254 C424 358 352 430 256 462 C160 430 88 358 88 254 V114 Z"
                 fill="#1E293B" stroke="#10B981" stroke-width="18" stroke-linejoin="round" />
           <!-- Haltere minimalista de alto contraste -->

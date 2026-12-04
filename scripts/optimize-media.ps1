@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-  Otimiza qualquer vídeo (MP4/MOV/WebM) ou GIF bruto para o padrão leve do Academia Blindão
+  Otimiza qualquer vídeo (MP4/MOV/WebM) ou GIF bruto para o padrão leve do DestravaFIT
   compatível com Safari/iOS (<video autoplay loop muted playsinline>) + 4G/5G.
 
 .EXAMPLE

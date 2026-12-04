@@ -18,8 +18,8 @@ export default defineConfig({
       ],
       manifest: {
         id: '/',
-        name: 'Academia Blindão — Facilitador Visual de Treinos',
-        short_name: 'Blindão',
+        name: 'DestravaFIT — Facilitador Visual de Treinos',
+        short_name: 'DestravaFIT',
         description:
           'Facilitador visual de treinos para iniciantes: execução correta em vídeo curto, busca instantânea, fichas e cronômetro de descanso.',
         lang: 'pt-BR',

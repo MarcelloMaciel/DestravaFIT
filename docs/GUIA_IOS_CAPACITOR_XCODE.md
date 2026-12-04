@@ -1,6 +1,6 @@
 # Guia Completo: PWA no iPhone e Empacotamento iOS (Capacitor + Xcode)
 
-Este guia cobre os dois caminhos para rodar o **Academia Blindão** no iPhone usando exatamente a mesma base de código:
+Este guia cobre os dois caminhos para rodar o **DestravaFIT** no iPhone usando exatamente a mesma base de código:
 1. **Caminho Imediato (Gratuito, sem Mac):** Instalação como **PWA** pela tela inicial do Safari no iPhone.
 2. **Caminho App Store (Nativo iOS):** Empacotamento com **Capacitor + Xcode** (via Mac físico ou build em nuvem a partir do Windows).
 
@@ -30,7 +30,7 @@ npm install
 npm run build
 npx cap add ios
 ```
-Isso cria a pasta `ios/` com o projeto Xcode configurado usando `capacitor.config.ts` (`appId: br.com.academiablindao.app`, `webDir: dist`).
+Isso cria a pasta `ios/` com o projeto Xcode configurado usando `capacitor.config.ts` (`appId: br.com.destravafit.app`, `webDir: dist`).
 
 ### Passo 2 — Sincronizar alterações web para o iOS
 Sempre que alterar o código React/Tailwind:
@@ -45,7 +45,7 @@ npx cap open ios
 ```
 Dentro do Xcode:
 1. Clique em **App** no navegador de arquivos à esquerda -> aba **Signing & Capabilities**.
-2. Marque **Automatically manage signing**, selecione seu **Team** (Apple Developer) e confirme o **Bundle Identifier** (`br.com.academiablindao.app` ou seu domínio reverso).
+2. Marque **Automatically manage signing**, selecione seu **Team** (Apple Developer) e confirme o **Bundle Identifier** (`br.com.destravafit.app` ou seu domínio reverso).
 3. Em **General -> Deployment Info**, confirme **iOS 15.0+** e orientação **Portrait**.
 4. Em **App -> App -> Assets.xcassets -> AppIcon**, arraste `public/icons/icon-512-maskable.png` (ou gere o ícone 1024×1024 a partir do SVG em `scripts/generate-media.mjs`).
 5. **Teste em dispositivo real ou Simulador:** selecione um iPhone no topo do Xcode e pressione **Run (`⌘R`)**. Valide:

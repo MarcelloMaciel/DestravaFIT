@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'br.com.academiablindao.app',
-  appName: 'Academia Blindão',
+  appId: 'br.com.destravafit.app',
+  appName: 'DestravaFIT',
   webDir: 'dist',
   server: {
     androidScheme: 'https',

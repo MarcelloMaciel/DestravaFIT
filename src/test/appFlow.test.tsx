@@ -43,7 +43,7 @@ describe('Fluxo ponta a ponta do aplicativo', () => {
   });
 
   it('inicia treino pronto no Modo Treino, marca checkbox, expande execução e ativa cronômetro', () => {
-    window.localStorage.setItem('blindao.safety_accepted.v1', 'true');
+    window.localStorage.setItem('destravafit.safety_accepted.v1', 'true');
     renderAt('/treinos');
 
     const startButtons = screen.getAllByRole('button', { name: /Treinar agora/i });
@@ -67,7 +67,7 @@ describe('Fluxo ponta a ponta do aplicativo', () => {
   });
 
   it('monta e aplica um Plano Personalizado por foco completo via wizard /plano', () => {
-    window.localStorage.setItem('blindao.safety_accepted.v1', 'true');
+    window.localStorage.setItem('destravafit.safety_accepted.v1', 'true');
     renderAt('/plano');
 
     // Passo 1: Foco Glúteos & Pernas

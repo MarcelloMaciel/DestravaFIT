@@ -1,4 +1,4 @@
-export const SAFETY_DISCLAIMER_KEY = 'blindao.safety_accepted.v1';
+export const SAFETY_DISCLAIMER_KEY = 'destravafit.safety_accepted.v1';
 
 export function hasAcceptedSafetyNotice(): boolean {
   if (typeof window === 'undefined') return true;

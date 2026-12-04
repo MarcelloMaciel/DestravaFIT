@@ -76,7 +76,7 @@ export function HomePage({ onOpenSafetyInfo }: HomePageProps) {
           </div>
           <div>
             <h1 className="text-lg font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
-              Academia Blindão
+              DestravaFIT
             </h1>
             <p className="text-xs font-medium text-[var(--text-muted)]">
               {SEED_EXERCISES.length} exercícios visuais · Guia para iniciantes

@@ -1,4 +1,4 @@
-# Academia Blindão — Facilitador Visual de Treinos para Iniciantes
+# DestravaFIT — Facilitador Visual de Treinos para Iniciantes
 
 Aplicativo web **Mobile-First**, instalável como **PWA no iPhone** e preparado para empacotamento nativo iOS via **Capacitor (Ionic)**, projetado para reduzir toda fricção de iniciantes na academia.
 
@@ -30,6 +30,9 @@ npm.cmd test
 # Build de produção (PWA + assets estáticos para Capacitor)
 npm.cmd run build
 npm.cmd run preview
+
+# Rodar rotina de validação + commit + push para o GitHub (origin main)
+npm.cmd run git:salvar
 
 # Sincronizar build com Capacitor iOS
 npm.cmd run build:ios

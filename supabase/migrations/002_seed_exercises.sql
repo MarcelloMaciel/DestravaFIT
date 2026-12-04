@@ -1,5 +1,5 @@
 -- ============================================================================
--- Academia Blindão — Seed Inicial (5 Exercícios Base + Ficha Adaptação Full Body)
+-- DestravaFIT — Seed Inicial (5 Exercícios Base + Ficha Adaptação Full Body)
 -- ============================================================================
 
 INSERT INTO public.exercises (

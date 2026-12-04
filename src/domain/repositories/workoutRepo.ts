@@ -1,7 +1,7 @@
 import { WorkoutSchema, type Workout } from '@/domain/models/workout';
 import { getSupabaseClient } from '@/shared/platform/supabaseClient';
 
-const STORAGE_KEY_WORKOUTS = 'blindao.user_workouts.v1';
+const STORAGE_KEY_WORKOUTS = 'destravafit.user_workouts.v1';
 
 export function loadLocalUserWorkouts(): Workout[] {
   if (typeof window === 'undefined') return [];

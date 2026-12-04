@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { syncNativeStatusBar } from '@/shared/platform/nativeBridge';
 import { ThemeContext, type ThemeMode } from './themeContext';
 
-const STORAGE_KEY = 'blindao.theme.v1';
+const STORAGE_KEY = 'destravafit.theme.v1';
 
 function getInitialTheme(): ThemeMode {
   if (typeof window === 'undefined') return 'light';

@@ -36,7 +36,7 @@ describe('Gestão de fichas, Modo Treino e Cronômetro Resiliente', () => {
     saved = useWorkoutStore.getState().userWorkouts.find((w) => w.id === wk.id)!;
     expect(saved.items[0].id).toBe(secondId);
 
-    const persistedRaw = window.localStorage.getItem('blindao.user_workouts.v1');
+    const persistedRaw = window.localStorage.getItem('destravafit.user_workouts.v1');
     expect(persistedRaw).toContain('Treino A');
   });
 

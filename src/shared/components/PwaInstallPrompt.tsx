@@ -8,7 +8,7 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
 }
 
-const DISMISS_KEY = 'blindao.pwa_tip_dismissed.v2';
+const DISMISS_KEY = 'destravafit.pwa_tip_dismissed.v2';
 
 function wasDismissed(): boolean {
   if (typeof window === 'undefined') return true;
@@ -87,7 +87,7 @@ export function PwaInstallPrompt() {
         {deferredPrompt ? (
           <>
             <p className="font-bold text-[var(--text-primary)]">
-              Instale o Academia Blindão no celular
+              Instale o DestravaFIT no celular
             </p>
             <p className="mt-0.5">
               Acesso em tela cheia na tela inicial e funcionamento offline dentro da academia.
