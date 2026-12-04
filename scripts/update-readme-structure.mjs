@@ -12,6 +12,22 @@ const IGNORED_DIRS = new Set([
   'dist-ssr',
   'coverage',
   '.vite',
+  'android',
+  'xcuserdata',
+]);
+
+// Caminhos relativos ignorados no Git (.gitignore e ios/.gitignore) para manter a árvore determinística
+const IGNORED_REL_PATHS = new Set([
+  '.env',
+  '.env.local',
+  'ios/App/build',
+  'ios/App/Pods',
+  'ios/App/output',
+  'ios/App/App/public',
+  'ios/App/App/capacitor.config.json',
+  'ios/App/App/config.xml',
+  'ios/DerivedData',
+  'ios/capacitor-cordova-ios-plugins',
 ]);
 
 // Diretórios binários / gerados onde exibimos resumo de contagem em vez de listar dezenas de arquivos
@@ -19,9 +35,7 @@ const SUMMARIZED_PATHS = new Map([
   ['public/media/videos', 'vídeos MP4 H.264 em loop'],
   ['public/media/thumbs', 'thumbnails estáticas WebP'],
   ['public/icons', 'ícones PWA / Apple Touch Icon'],
-  ['ios/App/App/public', 'bundle web sincronizado pelo Capacitor'],
   ['ios/App/App/Assets.xcassets', 'assets nativos Xcode (AppIcon e Splash)'],
-  ['ios/App/Pods', 'dependências nativas CocoaPods'],
 ]);
 
 const FILE_NOTES = {
@@ -49,6 +63,7 @@ const FILE_NOTES = {
   'scripts/generate-sql-migration.mjs': 'Gerador da migration SQL a partir do catálogo TypeScript',
   'scripts/optimize-media.ps1': 'Pipeline FFmpeg para otimizar vídeos novos para 4G/iOS',
   'scripts/rotina-salvar-git.ps1': 'Rotina de validação, atualização do README, commit e push',
+  'scripts/setup-local.mjs': 'Diagnóstico e preparação automática do ambiente local (.env, FFmpeg, mídias e typecheck)',
   'scripts/update-readme-structure.mjs': 'Sincroniza este mapa de arquivos e métricas no README.md',
   'supabase/migrations/001_initial_schema.sql': 'Schema PostgreSQL/Supabase (tabelas, índices fuzzy, RLS)',
   'supabase/migrations/002_seed_exercises.sql': 'Seed SQL inicial (5 exercícios + ficha Adaptação Full Body)',
@@ -151,9 +166,18 @@ function buildTreeLines(absDir, relDir = '', prefix = '') {
   const entries = fs
     .readdirSync(absDir, { withFileTypes: true })
     .filter((entry) => {
+      const entryRelPath = relDir ? `${relDir}/${entry.name}` : entry.name;
+      if (IGNORED_REL_PATHS.has(entryRelPath)) return false;
       if (entry.isDirectory() && IGNORED_DIRS.has(entry.name)) return false;
-      // Ignora arquivos temporários/sistema
-      if (entry.name === 'Thumbs.db' || entry.name === '.DS_Store') return false;
+      // Ignora arquivos temporários/sistema e variáveis locais ignoradas no .gitignore
+      if (
+        entry.name === 'Thumbs.db' ||
+        entry.name === '.DS_Store' ||
+        entry.name.endsWith('.log') ||
+        (entry.name.startsWith('.env.') && entry.name.endsWith('.local'))
+      ) {
+        return false;
+      }
       return true;
     })
     .sort((a, b) => {

@@ -5,6 +5,8 @@ import { Resvg } from '@resvg/resvg-js';
 import ffmpegPath from 'ffmpeg-static';
 import { buildExtra40Scenes } from './extra-40-scenes.mjs';
 
+const FFMPEG_BIN = ffmpegPath && fs.existsSync(ffmpegPath) ? ffmpegPath : 'ffmpeg';
+
 const ROOT = process.cwd();
 const VIDEOS_DIR = path.join(ROOT, 'public', 'media', 'videos');
 const THUMBS_DIR = path.join(ROOT, 'public', 'media', 'thumbs');
@@ -716,7 +718,7 @@ function renderSvgToRgba(svgString, width = WIDTH) {
 function encodeMp4(slug, exercise) {
   return new Promise((resolve, reject) => {
     const outPath = path.join(VIDEOS_DIR, `${slug}.mp4`);
-    const ff = spawn(ffmpegPath, [
+    const ff = spawn(FFMPEG_BIN, [
       '-y',
       '-f', 'rawvideo',
       '-pix_fmt', 'rgba',
@@ -768,7 +770,7 @@ function encodeThumbWebp(slug, exercise) {
     const svg = wrapScene(exercise.render(p, t), exercise.accent, t);
     const { pixels } = renderSvgToRgba(svg);
 
-    const ff = spawn(ffmpegPath, [
+    const ff = spawn(FFMPEG_BIN, [
       '-y',
       '-f', 'rawvideo',
       '-pix_fmt', 'rgba',

@@ -83,10 +83,7 @@ DestravaFIT/
 │   │   │   ├── Base.lproj/
 │   │   │   │   ├── LaunchScreen.storyboard
 │   │   │   │   └── Main.storyboard
-│   │   │   ├── public/ (136 arquivo(s): bundle web sincronizado pelo Capacitor)
 │   │   │   ├── AppDelegate.swift
-│   │   │   ├── capacitor.config.json
-│   │   │   ├── config.xml
 │   │   │   └── Info.plist
 │   │   ├── App.xcodeproj/
 │   │   │   └── project.pbxproj
@@ -94,14 +91,6 @@ DestravaFIT/
 │   │   │   └── xcshareddata/
 │   │   │       └── IDEWorkspaceChecks.plist
 │   │   └── Podfile
-│   ├── capacitor-cordova-ios-plugins/
-│   │   ├── resources/
-│   │   │   └── .gitkeep
-│   │   ├── sources/
-│   │   │   └── .gitkeep
-│   │   ├── CordovaPlugins.podspec
-│   │   ├── CordovaPluginsResources.podspec
-│   │   └── CordovaPluginsStatic.podspec
 │   └── .gitignore
 ├── public/  # Ativos públicos servidos estaticamente
 │   ├── icons/ (4 arquivo(s): ícones PWA / Apple Touch Icon)
@@ -114,6 +103,7 @@ DestravaFIT/
 │   ├── generate-sql-migration.mjs  # Gerador da migration SQL a partir do catálogo TypeScript
 │   ├── optimize-media.ps1  # Pipeline FFmpeg para otimizar vídeos novos para 4G/iOS
 │   ├── rotina-salvar-git.ps1  # Rotina de validação, atualização do README, commit e push
+│   ├── setup-local.mjs  # Diagnóstico e preparação automática do ambiente local (.env, FFmpeg, mídias e typecheck)
 │   └── update-readme-structure.mjs  # Sincroniza este mapa de arquivos e métricas no README.md
 ├── src/  # Código-fonte TypeScript/React da aplicação
 │   ├── app/  # Shell da aplicação, rotas e provedores globais
@@ -226,8 +216,9 @@ DestravaFIT/
 ## Comandos Principais
 
 ```powershell
-# 1. Instalar dependências
+# 1. Instalar dependências e validar/preparar ambiente local (.env, FFmpeg e mídias)
 npm.cmd install
+npm.cmd run setup
 
 # 2. Rodar em desenvolvimento (acessível pelo celular na mesma rede Wi-Fi)
 npm.cmd run dev
