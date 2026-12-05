@@ -22,6 +22,9 @@ ios/App/build/
 ios/DerivedData/
 android/
 
+# Local SQLite database & server signing secret (never commit)
+data/
+
 # OS files
 .DS_Store
 Thumbs.db

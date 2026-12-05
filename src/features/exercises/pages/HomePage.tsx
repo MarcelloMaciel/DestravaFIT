@@ -26,6 +26,7 @@ import { FilterChips } from '@/features/exercises/components/FilterChips';
 import { MuscleGroupsSection } from '@/features/exercises/components/MuscleGroupsSection';
 import { SearchBar } from '@/features/exercises/components/SearchBar';
 import { useExerciseSearch } from '@/features/exercises/hooks/useExerciseSearch';
+import { useAuthStore } from '@/features/auth/store/useAuthStore';
 import { useWorkoutStore } from '@/features/workouts/store/useWorkoutStore';
 import { Button } from '@/shared/components/Button';
 import { PwaInstallPrompt } from '@/shared/components/PwaInstallPrompt';
@@ -37,9 +38,12 @@ interface HomePageProps {
 
 export function HomePage({ onOpenSafetyInfo }: HomePageProps) {
   const { theme, toggleTheme } = useTheme();
+  const user = useAuthStore((s) => s.user);
   const activeSession = useWorkoutStore((s) => s.activeSession);
   const savedPlan = useWorkoutStore((s) => s.savedPlan);
   const favoriteIds = useWorkoutStore((s) => s.favoriteExerciseIds);
+
+  const firstName = user?.fullName.trim().split(/\s+/)[0] || '';
 
   const [query, setQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<ExerciseCategory | null>(null);
@@ -107,21 +111,29 @@ export function HomePage({ onOpenSafetyInfo }: HomePageProps) {
     <div className="mx-auto max-w-xl px-4 pt-3 pb-nav-safe safe-top">
       {/* Cabeçalho compacto de alto contraste */}
       <header className="mb-4 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-emerald-400 shadow-xs dark:bg-emerald-500/15 dark:ring-1 dark:ring-emerald-400/30">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-emerald-400 shadow-xs dark:bg-emerald-500/15 dark:ring-1 dark:ring-emerald-400/30">
             <Dumbbell className="h-5 w-5" />
           </div>
-          <div>
-            <h1 className="text-lg font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
-              DestravaFIT
+          <div className="min-w-0">
+            <h1 className="truncate text-lg font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
+              DestravaFIT{firstName ? ` · Olá, ${firstName}` : ''}
             </h1>
-            <p className="text-xs font-medium text-[var(--text-muted)]">
+            <p className="truncate text-xs font-medium text-[var(--text-muted)]">
               {SEED_EXERCISES.length} exercícios visuais · Guia para iniciantes
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1.5">
+          <Link
+            to="/perfil"
+            aria-label="Abrir perfil da conta"
+            title="Meu perfil"
+            className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent)]/15 text-xs font-extrabold text-[var(--accent)] transition-colors hover:bg-[var(--accent)]/25"
+          >
+            {(firstName || 'DF').slice(0, 2).toUpperCase()}
+          </Link>
           <Button
             variant="ghost"
             size="icon"

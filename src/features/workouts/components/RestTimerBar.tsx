@@ -7,6 +7,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { useAuthStore } from '@/features/auth/store/useAuthStore';
 import {
   computeRemainingSeconds,
   useWorkoutStore,
@@ -32,10 +33,18 @@ export function RestTimerBar() {
   const adjustRestTimer = useWorkoutStore((s) => s.adjustRestTimer);
   const stopRestTimer = useWorkoutStore((s) => s.stopRestTimer);
   const markTimerFinished = useWorkoutStore((s) => s.markTimerFinished);
+  const profileSound = useAuthStore((s) => s.profile?.preferences.restTimerSound);
+  const updateProfile = useAuthStore((s) => s.updateProfile);
 
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [soundEnabled, setSoundEnabled] = useState(() => profileSound ?? true);
   const [justFinished, setJustFinished] = useState(false);
+
+  useEffect(() => {
+    if (typeof profileSound === 'boolean') {
+      setSoundEnabled(profileSound);
+    }
+  }, [profileSound]);
 
   const remainingSeconds = computeRemainingSeconds(restTimer, nowMs);
   const progressPct =
@@ -148,7 +157,13 @@ export function RestTimerBar() {
             variant="ghost"
             size="icon"
             aria-label={soundEnabled ? 'Silenciar alerta do cronômetro' : 'Ativar som do cronômetro'}
-            onClick={() => setSoundEnabled((prev) => !prev)}
+            onClick={() => {
+              const next = !soundEnabled;
+              setSoundEnabled(next);
+              if (useAuthStore.getState().status === 'authenticated') {
+                void updateProfile({ preferences: { restTimerSound: next } }).catch(() => {});
+              }
+            }}
           >
             {soundEnabled ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5" />}
           </Button>

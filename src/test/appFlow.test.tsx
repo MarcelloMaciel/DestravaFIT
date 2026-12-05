@@ -3,6 +3,8 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AppRoutes } from '@/app/App';
 import { ThemeProvider } from '@/app/providers/ThemeProvider';
+import { DEFAULT_USER_PREFERENCES } from '@/domain/models/user';
+import { useAuthStore } from '@/features/auth/store/useAuthStore';
 import { useWorkoutStore } from '@/features/workouts/store/useWorkoutStore';
 
 function renderAt(initialRoute = '/') {
@@ -18,13 +20,40 @@ function renderAt(initialRoute = '/') {
 describe('Fluxo ponta a ponta do aplicativo', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    const now = new Date().toISOString();
+    useAuthStore.setState({
+      status: 'authenticated',
+      user: {
+        id: 'test-user-flow',
+        email: 'atleta@destravafit.test',
+        fullName: 'Atleta Teste',
+        createdAt: now,
+      },
+      profile: {
+        userId: 'test-user-flow',
+        fullName: 'Atleta Teste',
+        email: 'atleta@destravafit.test',
+        fitnessGoal: 'hipertrofia',
+        experienceLevel: 'iniciante',
+        priorityMuscles: [],
+        preferences: { ...DEFAULT_USER_PREFERENCES, safetyNoticeAccepted: false },
+        createdAt: now,
+        updatedAt: now,
+      },
+      syncError: null,
+      legacyDataSummary: null,
+      legacyBannerDismissed: true,
+    });
     useWorkoutStore.setState({
+      currentUserId: null,
       userWorkouts: [],
       activeSession: null,
       savedPlan: null,
+      planHistory: [],
       favoriteExerciseIds: [],
       exerciseWeights: {},
       workoutHistory: [],
+      activityLog: [],
     });
   });
 

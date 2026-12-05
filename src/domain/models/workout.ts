@@ -90,6 +90,15 @@ export interface ActiveWorkoutSession {
   substitutedExercises: Record<string, string>;
 }
 
+export interface PerformedExerciseLog {
+  exerciseId: string;
+  exerciseName: string;
+  targetSets?: number;
+  completedSets: number;
+  actualReps?: string;
+  weightUsed?: string;
+}
+
 export interface CompletedWorkoutRecord {
   id: string;
   workoutId: string;
@@ -98,6 +107,8 @@ export interface CompletedWorkoutRecord {
   durationMinutes: number;
   completedCount: number;
   totalCount: number;
+  /** Registro detalhado dos exercícios, séries, repetições e cargas usadas na sessão */
+  exercisesPerformed?: PerformedExerciseLog[];
 }
 
 export interface RestTimerState {

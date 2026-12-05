@@ -22,7 +22,8 @@ describe('Gestão de fichas, Modo Treino e Cronômetro Resiliente', () => {
     });
   });
 
-  it('cria ficha, adiciona exercícios, reordena e persiste em localStorage', () => {
+  it('cria ficha, adiciona exercícios, reordena e persiste em cache isolado do usuário', () => {
+    useWorkoutStore.setState({ currentUserId: 'unit-user-1' });
     const store = useWorkoutStore.getState();
     const wk = store.createWorkout('Treino A', 'Peito e Costas');
     store.addExerciseToWorkout(wk.id, SEED_EXERCISES[0].id, { sets: 4, reps: '10', restSeconds: 90 });
@@ -36,8 +37,10 @@ describe('Gestão de fichas, Modo Treino e Cronômetro Resiliente', () => {
     saved = useWorkoutStore.getState().userWorkouts.find((w) => w.id === wk.id)!;
     expect(saved.items[0].id).toBe(secondId);
 
-    const persistedRaw = window.localStorage.getItem('destravafit.user_workouts.v1');
+    const persistedRaw = window.localStorage.getItem('destravafit.user_cache.unit-user-1.v2');
     expect(persistedRaw).toContain('Treino A');
+    // Garante que nenhuma chave global sem proprietário seja criada
+    expect(window.localStorage.getItem('destravafit.user_workouts.v1')).toBeNull();
   });
 
   it('clona ficha pronta para iniciantes e permite personalizar', () => {

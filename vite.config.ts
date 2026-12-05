@@ -1,11 +1,57 @@
 import path from 'node:path';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { createDestravaApi } from './server/apiHandler.mjs';
+
+function destravafitBackendPlugin(): Plugin {
+  let apiInstance: ReturnType<typeof createDestravaApi> | null = null;
+  const ensureApi = () => {
+    if (!apiInstance) {
+      apiInstance = createDestravaApi({
+        dbPath:
+          process.env.DESTRAVAFIT_DB_PATH ||
+          path.join(process.cwd(), 'data', 'destravafit.db'),
+      });
+    }
+    return apiInstance;
+  };
+
+  return {
+    name: 'destravafit-auth-sqlite-backend',
+    configureServer(server) {
+      const api = ensureApi();
+      server.middlewares.use((req, res, next) => {
+        if (req.url && req.url.startsWith('/api/')) {
+          void api.middleware(req, res, next);
+          return;
+        }
+        next();
+      });
+    },
+    configurePreviewServer(server) {
+      const api = ensureApi();
+      server.middlewares.use((req, res, next) => {
+        if (req.url && req.url.startsWith('/api/')) {
+          void api.middleware(req, res, next);
+          return;
+        }
+        next();
+      });
+    },
+    closeBundle() {
+      if (apiInstance) {
+        apiInstance.close();
+        apiInstance = null;
+      }
+    },
+  };
+}
 
 export default defineConfig({
   plugins: [
+    destravafitBackendPlugin(),
     react(),
     tailwindcss(),
     VitePWA({
@@ -57,7 +103,12 @@ export default defineConfig({
         // eles são cacheados sob demanda com suporte a HTTP 206 Range Requests.
         globIgnores: ['**/media/videos/**'],
         navigateFallback: '/index.html',
+        navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/api/'),
+            handler: 'NetworkOnly',
+          },
           {
             urlPattern: ({ url }) => url.pathname.startsWith('/media/videos/'),
             handler: 'CacheFirst',

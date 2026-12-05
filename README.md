@@ -13,8 +13,8 @@ O **DestravaFIT** foi projetado para eliminar a fricção de quem está começan
 | :--- | :--- |
 | **Exercícios no catálogo** | **90 exercícios** (4 categorias PUSH/PULL/LEGS/CORE, 18 músculos e 4 equipamentos) |
 | **Mídias otimizadas em loop** | **90 vídeos MP4 H.264** + **90 thumbnails WebP** |
-| **Migrations SQL (Supabase)** | **4 arquivos** em `supabase/migrations/` |
-| **Suítes de teste (Vitest)** | **5 suítes automatizadas** em `src/test/` |
+| **Migrations SQL (Supabase)** | **5 arquivos** em `supabase/migrations/` |
+| **Suítes de teste (Vitest)** | **6 suítes automatizadas** em `src/test/` |
 | **Plataformas suportadas** | Web Mobile-First + PWA (iOS/Android) + App iOS nativo (Capacitor 7) |
 <!-- AUTO-METRICS:END -->
 
@@ -48,20 +48,32 @@ O **DestravaFIT** foi projetado para eliminar a fricção de quem está começan
 
 ### 4. Montador de Fichas, Modo Treino e Cronômetro Resiliente (`/treinos` e `/treino/:workoutId/ativo`)
 - **3 treinos prontos para iniciantes** (*Adaptação Full Body*, *Treino A — Superiores*, *Treino B — Inferiores*) + **Montador personalizado** com multi-seleção e reordenação ergonômica (↑/↓).
-- **Modo Treino ativo:** rastreador individual de séries (`S1 · S2 · S3`), memória automática de carga (`kg`), troca temporária em 1 toque quando o aparelho estiver ocupado (`"Substituído hoje"`), expansão completa do vídeo/guia em Bottom Sheet, histórico de consistência, **Screen Wake Lock** e **Backup/Restauração em JSON**.
-- **Cronômetro de descanso resiliente:** cálculo por timestamp absoluto (`endsAt - Date.now()`), imune ao bloqueio de tela do celular, com presets `45s / 60s / 90s`, ajustes `-15s / +15s`, alerta sonoro leve (Web Audio API) e feedback háptico (`@capacitor/haptics`).
+- **Modo Treino ativo:** rastreador individual de séries (`S1 · S2 · S3`), memória automática de carga (`kg`), troca temporária em 1 toque quando o aparelho estiver ocupado (`"Substituído hoje"`), expansão completa do vídeo/guia em Bottom Sheet, histórico de consistência com registro detalhado de exercícios/séries/reps/cargas, **Screen Wake Lock** e **Backup/Restauração em JSON**.
+- **Cronômetro de descanso resiliente:** cálculo por timestamp absoluto (`endsAt - Date.now()`), imune ao bloqueio de tela do celular, com presets `45s / 60s / 90s`, ajustes `-15s / +15s`, alerta sonoro leve (Web Audio API, sincronizado com a conta) e feedback háptico (`@capacitor/haptics`).
+
+### 5. Autenticação Real, Múltiplas Contas Independentes e Isolamento de Dados (`/login`, `/cadastro`, `/perfil`)
+- **Fluxo completo de autenticação:** telas dedicadas de **Login** (`/login`), **Cadastro** (`/cadastro` com senha forte, medidor de força, confirmação, aceite dos Termos/Privacidade e bloqueio de e-mail duplicado), **Recuperação de senha** (`/recuperar-senha` e `/redefinir-senha`) e **Perfil & Configurações** (`/perfil` com edição de nome/objetivo/nível/músculos prioritários, alteração de senha, histórico de alterações do plano, atividades recentes e logout).
+- **Dois backends reais com persistência em banco de dados:**
+  1. **Supabase Auth + PostgreSQL com RLS forçada (`supabase/migrations/005_user_accounts_and_rls.sql`):** ativado automaticamente ao preencher `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`, com políticas `auth.uid() = user_id` em todas as tabelas particulares (`user_profiles`, `user_plans`, `user_plan_history`, `workouts`, `workout_exercises`, `workout_sessions`, `workout_history`, `user_favorites`, `user_exercise_weights`, `user_activity_log`).
+  2. **Backend próprio Node.js + SQLite (`server/`):** ativo automaticamente via middleware em `npm run dev` / `npm run preview` ou standalone em `npm run server`, com banco persistente em `data/destravafit.db`, senhas protegidas com `scrypt` + salt aleatório (`timingSafeEqual`), sessões revogáveis no banco com rotação de refresh token e validação estrita de propriedade por `user_id` (`403 Forbidden` em tentativas cruzadas entre contas).
+- **Isolamento e migração segura:** rotas privadas protegidas com redirecionamento automático para `/login`, limpeza integral de memória no logout, biblioteca global de 90 exercícios preservada e **migração explícita e sem duplicações** (`LegacyMigrationBanner`) para eventuais dados locais anteriores sem proprietário.
 
 ---
 
 ## Rotas da Aplicação
 
-| Rota | Tela | Descrição |
-| :--- | :--- | :--- |
-| `/` | `HomePage` | Busca instantânea, filtros visuais, favoritos e atalho para Plano/Treino Ativo |
-| `/exercicio/:slug` | `ExerciseDetailPage` | Player iOS-first (`0.5x`), Guia Rápido de 5s e Substitutos Inteligentes |
-| `/plano` | `PersonalizedPlanPage` | Wizard de 4 passos + agenda semanal + fichas sob medida por foco |
-| `/treinos` | `MyWorkoutsPage` | Minhas fichas, treinos prontos, histórico de consistência e Backup JSON |
-| `/treino/:workoutId/ativo` | `ActiveWorkoutPage` | Checklist ativo, séries, cargas, troca rápida de aparelho e cronômetro |
+| Rota | Acesso | Tela | Descrição |
+| :--- | :--- | :--- | :--- |
+| `/login` | Pública | `LoginPage` | Autenticação por e-mail/senha, visualização de senha e recuperação |
+| `/cadastro` | Pública | `RegisterPage` | Criação de conta com senha forte e aceite de Termos/Privacidade |
+| `/recuperar-senha` | Pública | `ForgotPasswordPage` | Solicitação de link/token seguro de recuperação de senha |
+| `/redefinir-senha` | Pública | `ResetPasswordPage` | Definição de nova senha forte e revogação de sessões antigas |
+| `/` | Privada | `HomePage` | Busca instantânea, Grupos Musculares, favoritos da conta e atalhos |
+| `/exercicio/:slug` | Privada | `ExerciseDetailPage` | Player anatômico HD (`0.5x/1x/1.5x`, multi-ângulo), Guia 5s e Substitutos |
+| `/plano` | Privada | `PersonalizedPlanPage` | Wizard de 4 passos + agenda semanal + plano salvo na conta |
+| `/treinos` | Privada | `MyWorkoutsPage` | Minhas fichas, treinos prontos, histórico da conta e Backup JSON |
+| `/treino/:workoutId/ativo` | Privada | `ActiveWorkoutPage` | Checklist ativo, séries, cargas da conta, troca rápida e cronômetro |
+| `/perfil` | Privada | `ProfilePage` | Dados do perfil, edição, tema/som individuais, histórico de alterações e sair |
 
 ---
 
@@ -110,26 +122,45 @@ DestravaFIT/
 │   ├── rotina-salvar-git.ps1  # Rotina de validação, atualização do README, commit e push
 │   ├── setup-local.mjs  # Diagnóstico e preparação automática do ambiente local (.env, FFmpeg, mídias e typecheck)
 │   └── update-readme-structure.mjs  # Sincroniza este mapa de arquivos e métricas no README.md
+├── server/  # Backend Node.js + SQLite persistente para autenticação e dados isolados
+│   ├── apiHandler.d.mts  # Declarações TypeScript do middleware da API de autenticação
+│   ├── apiHandler.mjs  # Rotas REST `/api/auth/*` e `/api/me/*` com validação Zod, rotação de sessão e proteção IDOR
+│   ├── database.mjs  # Banco SQLite persistente (`node:sqlite`) com isolamento estrito por `user_id` e histórico
+│   ├── index.mjs  # Servidor HTTP standalone (`npm run server`) para API persistente e SPA
+│   └── security.mjs  # Hash criptográfico `scrypt`, tokens HMAC-SHA256, cookies HttpOnly e validação de senha forte
 ├── src/  # Código-fonte TypeScript/React da aplicação
 │   ├── app/  # Shell da aplicação, rotas e provedores globais
 │   │   ├── providers/
 │   │   │   ├── themeContext.ts  # Contexto e hook useTheme()
-│   │   │   └── ThemeProvider.tsx  # Provedor tema Claro/Escuro + <meta theme-color> dinâmico
-│   │   └── App.tsx  # Roteamento, ErrorBoundary, OfflineBanner e aviso 1º acesso
-│   ├── data/  # Catálogo embutido (90 exercícios) e fichas prontas
-│   │   ├── existingExerciseEnrichment.ts  # Enriquecimento dos 60 exercícios preservados (categoria, função e prescrição)
-│   │   ├── seedExercises.ts  # Catálogo principal (20 base + 40 extras + 30 novos = 90 exercícios)
-│   │   ├── seedExercisesExtra.ts  # Definição dos 40 exercícios adicionais preservados (21–60)
-│   │   ├── seedExercisesNew30.ts  # Definição dos 30 novos exercícios (8 PUSH, 8 PULL, 8 LEGS, 6 CORE)
-│   │   └── seedWorkouts.ts  # 3 fichas prontas para iniciantes (Full Body, A e B)
+│   │   │   └── ThemeProvider.tsx  # Provedor tema Claro/Escuro sincronizado individualmente por conta
+│   │   └── App.tsx  # Roteamento público/privado, restauração de sessão real, migração legada e aviso 1º acesso
 │   ├── domain/  # Modelos Zod e contratos de repositório
 │   │   ├── models/
 │   │   │   ├── exercise.ts  # Schema Zod, categorias PUSH/PULL/LEGS/CORE, 18 músculos e funções musculares
-│   │   │   └── workout.ts  # Schemas Zod de Fichas, Sessão Ativa, Histórico e Cronômetro
+│   │   │   ├── user.ts  # Schemas Zod de contas, perfis, preferências, força de senha e histórico de plano
+│   │   │   └── workout.ts  # Schemas Zod de Fichas, Sessão Ativa, Histórico detalhado e Cronômetro
 │   │   └── repositories/
-│   │       ├── exerciseRepo.ts  # Repositório híbrido (Local-First + Supabase opcional)
-│   │       └── workoutRepo.ts  # Persistência local e sincronização opcional de fichas
+│   │       ├── exerciseRepo.ts  # Repositório híbrido (Catálogo global + Supabase opcional)
+│   │       └── workoutRepo.ts  # Persistência autenticada de fichas por `user_id`
 │   ├── features/  # Módulos funcionais por domínio
+│   │   ├── auth/  # Cadastro, login, recuperação de senha, perfil, guardas e sincronização
+│   │   │   ├── components/
+│   │   │   │   ├── AuthLayout.tsx  # Layout moderno e responsivo para telas de autenticação
+│   │   │   │   ├── LegacyMigrationBanner.tsx  # Solicitação explícita de migração segura de dados locais anteriores
+│   │   │   │   ├── PasswordInput.tsx  # Campo de senha com mostrar/ocultar e indicador de força em tempo real
+│   │   │   │   └── ProtectedRoute.tsx  # Guardas de rotas privadas (`ProtectedRoute`) e públicas (`PublicOnlyRoute`)
+│   │   │   ├── pages/
+│   │   │   │   ├── ForgotPasswordPage.tsx  # Solicitação de recuperação de senha por e-mail/token único
+│   │   │   │   ├── LoginPage.tsx  # Tela de login com validação, mostrar/ocultar senha e redirecionamento
+│   │   │   │   ├── ProfilePage.tsx  # Perfil do usuário, edição, configurações individuais, históricos e logout
+│   │   │   │   ├── RegisterPage.tsx  # Tela de cadastro com senha forte, aceite de termos e bloqueio de duplicidade
+│   │   │   │   └── ResetPasswordPage.tsx  # Redefinição segura de senha via token/link de recuperação
+│   │   │   ├── services/
+│   │   │   │   └── authService.ts  # Cliente unificado de Auth & Banco (Supabase Auth+RLS ou API Node+SQLite)
+│   │   │   ├── store/
+│   │   │   │   └── useAuthStore.ts  # Store Zustand de sessão, perfil, sincronização, migração e logout limpo
+│   │   │   └── utils/
+│   │   │       └── legacyLocalData.ts  # Detector e limpeza segura de dados locais sem dono da versão pré-auth
 │   │   ├── exercises/  # Busca, filtros, cards, player anatômico iOS e substitutos
 │   │   │   ├── components/
 │   │   │   │   ├── ExecutionGuide.tsx  # Guia escaneável com função/objetivo, séries/reps e passos
@@ -142,7 +173,7 @@ DestravaFIT/
 │   │   │   │   └── useExerciseSearch.ts  # Motor de busca normalizada/fuzzy + filtros por categoria/músculo/nível
 │   │   │   ├── pages/
 │   │   │   │   ├── ExerciseDetailPage.tsx  # Página de execução do exercício + substitutos inteligentes
-│   │   │   │   └── HomePage.tsx  # Tela Inicial com Grupos Musculares, Busca e Filtros
+│   │   │   │   └── HomePage.tsx  # Tela Inicial com saudação do usuário, Grupos Musculares, Busca e Filtros
 │   │   │   ├── utils/
 │   │   │   │   └── substitutes.ts  # Algoritmo de sugestão de substitutos (aparelho ocupado)
 │   │   │   └── visuals/  # Motor anatômico IK 2D e cenas multi-perspectiva dos 90 exercícios
@@ -155,7 +186,7 @@ DestravaFIT/
 │   │   │       ├── scenesPush.ts  # Cenas anatômicas multi-perspectiva dos 27 exercícios de Empurrar (PUSH)
 │   │   │       └── types.ts  # Contratos TypeScript das cenas anatômicas e guias visuais complementares
 │   │   ├── onboarding/  # Aviso educativo inicial de segurança
-│   │   │   ├── SafetyDisclaimerModal.tsx  # Modal educativo discreto no primeiro acesso
+│   │   │   ├── SafetyDisclaimerModal.tsx  # Modal educativo discreto no primeiro acesso da conta
 │   │   │   └── safetyStorage.ts  # Persistência da confirmação do aviso de segurança
 │   │   ├── planner/  # Gerador de Plano Personalizado por foco
 │   │   │   ├── components/
@@ -166,17 +197,17 @@ DestravaFIT/
 │   │   └── workouts/  # Montador de fichas, Modo Treino, cronômetro e store
 │   │       ├── components/
 │   │       │   ├── ActiveExerciseRow.tsx  # Linha do Modo Treino (séries S1..Sn, carga kg, troca rápida, check)
-│   │       │   ├── RestTimerBar.tsx  # Cronômetro resiliente a bloqueio de tela (timestamp real)
+│   │       │   ├── RestTimerBar.tsx  # Cronômetro resiliente a bloqueio de tela sincronizado com som da conta
 │   │       │   └── WorkoutBuilderModal.tsx  # Criador/Editor de fichas A/B/C com multi-seleção
 │   │       ├── pages/
 │   │       │   ├── ActiveWorkoutPage.tsx  # Modo Treino ativo + Wake Lock + Bottom Sheet de execução/troca
 │   │       │   └── MyWorkoutsPage.tsx  # Minhas Fichas, treinos prontos, consistência e Backup JSON
 │   │       └── store/
-│   │           └── useWorkoutStore.ts  # Store Zustand com plano ativo, controle de séries/reps, histórico e backup offline
+│   │           └── useWorkoutStore.ts  # Store Zustand isolada por `currentUserId` sincronizada com banco de dados
 │   ├── shared/  # Componentes reutilizáveis, ponte nativa e utilitários
 │   │   ├── components/
 │   │   │   ├── AppErrorBoundary.tsx  # Captura de erros inesperados com recuperação segura
-│   │   │   ├── BottomNav.tsx  # Barra de navegação inferior com safe-area iPhone
+│   │   │   ├── BottomNav.tsx  # Barra de navegação inferior com aba Perfil e safe-area iPhone
 │   │   │   ├── BottomSheet.tsx  # Bottom Sheet mobile-first alcançável com uma mão
 │   │   │   ├── Button.tsx  # Botão padronizado >= 44x44px (Apple HIG) + haptics
 │   │   │   ├── OfflineBanner.tsx  # Indicador discreto de modo offline na academia
@@ -191,32 +222,34 @@ DestravaFIT/
 │   │   └── index.css  # Tokens Tailwind CSS v4, alto contraste, tema escuro e safe-areas
 │   ├── test/  # Suíte de testes automatizados (Vitest)
 │   │   ├── appFlow.test.tsx  # Testes ponta a ponta dos fluxos principais, grupos musculares e wizard
+│   │   ├── authAndIsolation.test.tsx  # Testes reais (1–14) de Auth, SQLite, isolamento IDOR, reload, reset e migração
 │   │   ├── ExercisePlayer.test.tsx  # Testes do player anatômico (0.5x/1x/1.5x, Repetir, multi-ângulo, 90 mídias exclusivas)
 │   │   ├── exerciseSearch.test.ts  # Testes de busca popular, fuzzy, categorias e músculos específicos
 │   │   ├── planGenerator.test.ts  # Testes dos 90 exercícios, planos por foco, substitutos e backup
 │   │   ├── setup.ts  # Setup Vitest + jsdom e mocks de mídia
-│   │   └── workoutStore.test.ts  # Testes de fichas, checklist e cronômetro em background
+│   │   └── workoutStore.test.ts  # Testes de fichas, checklist, cache por usuário e cronômetro em background
 │   ├── main.tsx  # Entrada React + registro do Service Worker PWA
 │   └── vite-env.d.ts  # Tipagens globais Vite/PWA e import.meta.env
-├── supabase/  # Infraestrutura de banco opcional na nuvem
-│   └── migrations/  # Migrations SQL com tabelas, busca trigram e RLS
+├── supabase/  # Infraestrutura de banco PostgreSQL/Supabase com RLS
+│   └── migrations/  # Migrations SQL com tabelas, busca trigram e políticas RLS
 │       ├── 001_initial_schema.sql  # Schema PostgreSQL/Supabase (tabelas, índices fuzzy, RLS)
 │       ├── 002_seed_exercises.sql  # Seed SQL inicial (5 exercícios + ficha Adaptação Full Body)
 │       ├── 003_expand_40_exercises.sql  # Expansão SQL (+40 exercícios, total 60)
-│       └── 004_categories_and_30_exercises.sql  # Categorias PUSH/PULL/LEGS/CORE, músculos específicos e +30 exercícios (total 90)
-├── .env.example  # Modelo de variáveis de ambiente (Supabase e CDN opcionais)
-├── .gitignore  # Arquivos e pastas ignorados no controle de versão
+│       ├── 004_categories_and_30_exercises.sql  # Categorias PUSH/PULL/LEGS/CORE, músculos específicos e +30 exercícios (total 90)
+│       └── 005_user_accounts_and_rls.sql  # Contas individuais, perfis, planos, históricos, favoritos, cargas e RLS forçada (`auth.uid()`)
+├── .env.example  # Modelo de variáveis de ambiente (Supabase Auth/RLS, API própria e segredo do servidor)
+├── .gitignore  # Arquivos e pastas ignorados no controle de versão (inclui data/ e .env)
 ├── AGENTS.md  # Regras permanentes do projeto para manter o README atualizado
 ├── capacitor.config.ts  # Configuração Capacitor (appId br.com.destravafit.app, webDir: dist)
 ├── eslint.config.js  # Regras ESLint (TypeScript + React Hooks)
 ├── index.html  # HTML base com meta tags Safari/iOS PWA e safe-area
 ├── package-lock.json  # Trava determinística de versões npm
-├── package.json  # Dependências e scripts npm do DestravaFIT
+├── package.json  # Dependências e scripts npm do DestravaFIT (inclui `npm run server`)
 ├── README.md  # Documentação viva e arquitetura completa do projeto
 ├── tsconfig.app.json  # Configuração TypeScript do código da aplicação (src/)
 ├── tsconfig.json  # Configuração raiz TypeScript
 ├── tsconfig.node.json  # Configuração TypeScript de scripts/config Vite/Vitest
-├── vite.config.ts  # Build Vite + PWA Workbox (RangeRequestsPlugin para vídeo iOS)
+├── vite.config.ts  # Build Vite + middleware de autenticação SQLite (/api/*) + PWA Workbox
 └── vitest.config.ts  # Configuração de testes unitários e de integração (jsdom)
 ```
 <!-- AUTO-STRUCTURE:END -->

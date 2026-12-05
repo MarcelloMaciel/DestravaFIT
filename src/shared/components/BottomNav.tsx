@@ -1,10 +1,19 @@
-import { NavLink } from 'react-router-dom';
-import { ClipboardList, PlayCircle, Search, Sparkles } from 'lucide-react';
+import { NavLink, useLocation } from 'react-router-dom';
+import { ClipboardList, PlayCircle, Search, Sparkles, User } from 'lucide-react';
+import { useAuthStore } from '@/features/auth/store/useAuthStore';
 import { useWorkoutStore } from '@/features/workouts/store/useWorkoutStore';
 
+const AUTH_PATHS = ['/login', '/cadastro', '/recuperar-senha', '/redefinir-senha'];
+
 export function BottomNav() {
+  const location = useLocation();
+  const authStatus = useAuthStore((s) => s.status);
   const activeSession = useWorkoutStore((s) => s.activeSession);
   const restTimer = useWorkoutStore((s) => s.restTimer);
+
+  if (authStatus !== 'authenticated' || AUTH_PATHS.some((p) => location.pathname.startsWith(p))) {
+    return null;
+  }
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     `flex min-h-[52px] flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-1.5 text-[11px] font-semibold transition-colors ${
@@ -50,6 +59,11 @@ export function BottomNav() {
             <span>Ativo</span>
           </NavLink>
         )}
+
+        <NavLink to="/perfil" className={linkClass}>
+          <User className="h-5 w-5" />
+          <span>Perfil</span>
+        </NavLink>
       </div>
     </nav>
   );
