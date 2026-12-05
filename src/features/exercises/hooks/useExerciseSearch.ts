@@ -9,15 +9,25 @@ import {
   type MuscleGroup,
   type SpecificMuscleId,
 } from '@/domain/models/exercise';
+import {
+  exerciseMatchesMuscleFilter,
+  getExerciseEquipmentFilter,
+  type CatalogEquipmentFilterId,
+  type CatalogMuscleFilterId,
+} from '@/features/exercises/utils/catalogFacets';
 import { isFuzzyTokenMatch, normalizeText } from '@/shared/utils/textNormalize';
 
 export interface ExerciseFilterCriteria {
   query: string;
   category?: ExerciseCategory | null;
+  categories?: ExerciseCategory[];
   specificMuscle?: SpecificMuscleId | null;
   muscleGroup?: MuscleGroup | null;
-  equipment: Equipment | null;
+  muscleFilters?: CatalogMuscleFilterId[];
+  equipment?: Equipment | null;
+  equipmentFilters?: CatalogEquipmentFilterId[];
   difficulty?: Difficulty | null;
+  difficulties?: Difficulty[];
   onlyFavorites?: boolean;
   favoriteIds?: string[];
 }
@@ -29,10 +39,14 @@ export function filterAndRankExercises(
   const {
     query,
     category = null,
+    categories = [],
     specificMuscle = null,
     muscleGroup = null,
-    equipment,
+    muscleFilters = [],
+    equipment = null,
+    equipmentFilters = [],
     difficulty = null,
+    difficulties = [],
     onlyFavorites = false,
     favoriteIds = [],
   } = criteria;
@@ -44,10 +58,28 @@ export function filterAndRankExercises(
 
   for (const exercise of exercises) {
     if (category && exercise.category !== category) continue;
+    if (categories.length > 0 && !categories.includes(exercise.category)) continue;
+
     if (specificMuscle && !exercise.specificMuscles.includes(specificMuscle)) continue;
     if (muscleGroup && exercise.muscleGroup !== muscleGroup) continue;
+    if (
+      muscleFilters.length > 0 &&
+      !muscleFilters.some((mf) => exerciseMatchesMuscleFilter(exercise, mf))
+    ) {
+      continue;
+    }
+
     if (equipment && exercise.equipment !== equipment) continue;
+    if (
+      equipmentFilters.length > 0 &&
+      !equipmentFilters.includes(getExerciseEquipmentFilter(exercise))
+    ) {
+      continue;
+    }
+
     if (difficulty && exercise.difficulty !== difficulty) continue;
+    if (difficulties.length > 0 && !difficulties.includes(exercise.difficulty)) continue;
+
     if (favSet && !favSet.has(exercise.id)) continue;
 
     if (queryTokens.length === 0) {
@@ -116,12 +148,16 @@ export function useExerciseSearch(
   const {
     query,
     category = null,
+    categories,
     specificMuscle = null,
     muscleGroup = null,
-    equipment,
+    muscleFilters,
+    equipment = null,
+    equipmentFilters,
     difficulty = null,
+    difficulties,
     onlyFavorites = false,
-    favoriteIds = [],
+    favoriteIds,
   } = criteria;
 
   return useMemo(
@@ -129,10 +165,14 @@ export function useExerciseSearch(
       filterAndRankExercises(exercises, {
         query,
         category,
+        categories,
         specificMuscle,
         muscleGroup,
+        muscleFilters,
         equipment,
+        equipmentFilters,
         difficulty,
+        difficulties,
         onlyFavorites,
         favoriteIds,
       }),
@@ -140,10 +180,14 @@ export function useExerciseSearch(
       exercises,
       query,
       category,
+      categories,
       specificMuscle,
       muscleGroup,
+      muscleFilters,
       equipment,
+      equipmentFilters,
       difficulty,
+      difficulties,
       onlyFavorites,
       favoriteIds,
     ],

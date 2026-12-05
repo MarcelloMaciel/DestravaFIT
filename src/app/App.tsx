@@ -34,6 +34,8 @@ const AUTH_PATHS = ['/login', '/cadastro', '/recuperar-senha', '/redefinir-senha
 function ScrollToTop() {
   const { pathname } = useLocation();
   useEffect(() => {
+    // A aba Exercícios ('/') gerencia sua própria restauração de rolagem para retornar ao ponto exato
+    if (pathname === '/') return;
     // window.scrollTo(0, 0) evita TypeError do valor 'instant' em Safari iOS < 15.4
     window.scrollTo(0, 0);
   }, [pathname]);

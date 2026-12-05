@@ -163,7 +163,81 @@ a {
   scrollbar-width: none;
 }
 
+/* Padrão consistente de animações sutis e profissionais (GPU-composited, leve no iOS) */
+@keyframes df-view-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.df-view-enter {
+  animation: df-view-enter 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.df-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 210ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease;
+}
+
+.df-collapse[data-open='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.df-collapse-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.df-card-hover {
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    background-color 180ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .df-card-hover:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px -12px rgba(15, 23, 42, 0.22);
+  }
+}
+
+.df-card-hover:active {
+  transform: scale(0.992);
+}
+
+.df-chip {
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    transform 120ms ease;
+}
+
+.df-chip:active {
+  transform: scale(0.97);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .df-view-enter {
+    animation: none !important;
+  }
+  .df-card-hover:hover,
+  .df-card-hover:active,
+  .df-chip:active {
+    transform: none !important;
+  }
   *,
   *::before,
   *::after {

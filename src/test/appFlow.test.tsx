@@ -5,6 +5,7 @@ import { AppRoutes } from '@/app/App';
 import { ThemeProvider } from '@/app/providers/ThemeProvider';
 import { DEFAULT_USER_PREFERENCES } from '@/domain/models/user';
 import { useAuthStore } from '@/features/auth/store/useAuthStore';
+import { useExerciseCatalogStore } from '@/features/exercises/store/useExerciseCatalogStore';
 import { useWorkoutStore } from '@/features/workouts/store/useWorkoutStore';
 
 function renderAt(initialRoute = '/') {
@@ -20,6 +21,7 @@ function renderAt(initialRoute = '/') {
 describe('Fluxo ponta a ponta do aplicativo', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    useExerciseCatalogStore.getState().resetCatalogState();
     const now = new Date().toISOString();
     useAuthStore.setState({
       status: 'authenticated',
@@ -130,30 +132,29 @@ describe('Fluxo ponta a ponta do aplicativo', () => {
     expect(screen.getByText(/Seu plano ativo/i)).toBeInTheDocument();
   });
 
-  it('exibe a seção Grupos Musculares com os 4 cards, funções musculares, filtros e abre detalhes de novo exercício', () => {
+  it('organiza os exercícios em categorias expansíveis, combina filtros reais e abre detalhes de Stiff com Barra', () => {
     window.localStorage.setItem('destravafit.safety_accepted.v1', 'true');
     renderAt('/');
 
-    // 1. Seção Grupos Musculares com as 4 categorias
-    expect(screen.getByRole('heading', { name: /Grupos Musculares/i })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /Membros Superiores — Empurrar/i })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /Membros Superiores — Puxar/i })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /Membros Inferiores/i })).toBeInTheDocument();
+    // 1. Confirma remoção completa do subtítulo poluído e presença das 4 categorias organizadas
+    expect(
+      screen.queryByText(/90 exercícios com demonstração anatômica HD/i),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^Empurrar$/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^Puxar$/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^Pernas$/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /^Core$/i })).toBeInTheDocument();
 
-    // 2. Seleciona a categoria LEGS e verifica funções dos músculos
-    fireEvent.click(screen.getByRole('button', { name: /Acessar exercícios LEGS/i }));
-    expect(screen.getByText(/Funções Musculares — LEGS/i)).toBeInTheDocument();
-    expect(screen.getByText(/Isquiotibiais: realizam flexão do joelho e extensão do quadril/i)).toBeInTheDocument();
-
-    // 3. Filtra pelo músculo específico Isquiotibiais dentro do painel da categoria e equipamento Barra
-    fireEvent.click(screen.getByRole('button', { name: /Isquiotibiais: realizam flexão/i }));
+    // 2. Combina filtros: Categoria Pernas + Grupo Posterior de coxa + Equipamento Barra
+    fireEvent.click(screen.getByRole('button', { name: /^Pernas$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Filtros$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Posterior de coxa$/i }));
     fireEvent.click(screen.getByRole('button', { name: /^Barra$/i }));
 
     const stiffLink = screen.getByRole('link', { name: /Stiff com Barra/i });
     expect(stiffLink).toBeInTheDocument();
 
-    // 4. Abre Stiff com Barra e confirma campos obrigatórios
+    // 3. Abre Stiff com Barra e confirma ficha técnica e demonstração
     fireEvent.click(stiffLink);
     expect(screen.getByRole('heading', { name: /Stiff com Barra/i })).toBeInTheDocument();
     expect(screen.getByText(/Função e Objetivo do Exercício/i)).toBeInTheDocument();

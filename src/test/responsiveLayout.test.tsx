@@ -5,6 +5,7 @@ import { AppRoutes } from '@/app/App';
 import { ThemeProvider } from '@/app/providers/ThemeProvider';
 import { DEFAULT_USER_PREFERENCES } from '@/domain/models/user';
 import { useAuthStore } from '@/features/auth/store/useAuthStore';
+import { useExerciseCatalogStore } from '@/features/exercises/store/useExerciseCatalogStore';
 import { useWorkoutStore } from '@/features/workouts/store/useWorkoutStore';
 import {
   computeDeviceLayout,
@@ -81,6 +82,7 @@ describe('Adaptação Responsiva Desktop e iPhone (iOS)', () => {
 
   beforeEach(() => {
     window.localStorage.clear();
+    useExerciseCatalogStore.getState().resetCatalogState();
   });
 
   afterEach(() => {
@@ -182,7 +184,8 @@ describe('Adaptação Responsiva Desktop e iPhone (iOS)', () => {
     expect(sidebar).toBeInTheDocument();
     expect(screen.queryByTestId('mobile-bottom-nav')).not.toBeInTheDocument();
     expect(screen.getByTestId('exercise-catalog-grid')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /Olá, Marina/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^Exercícios$/i })).toBeInTheDocument();
+    expect(screen.getByText(/Olá, Marina/i)).toBeInTheDocument();
 
     // Navega para Meu Plano, Meus Treinos e Perfil pela barra lateral Desktop
     fireEvent.click(within(sidebar).getByRole('link', { name: /Meu Plano/i }));

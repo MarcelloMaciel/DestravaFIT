@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRightLeft,
@@ -12,12 +12,16 @@ import {
 import { SEED_EXERCISES, SEED_EXERCISES_BY_SLUG } from '@/data/seedExercises';
 import {
   DIFFICULTY_META,
-  EQUIPMENT_META,
   EXERCISE_CATEGORY_META,
   MUSCLE_GROUP_META,
 } from '@/domain/models/exercise';
 import { ExecutionGuide } from '@/features/exercises/components/ExecutionGuide';
 import { ExercisePlayer } from '@/features/exercises/components/ExercisePlayer';
+import { useExerciseCatalogStore } from '@/features/exercises/store/useExerciseCatalogStore';
+import {
+  CATALOG_CATEGORY_META,
+  getExerciseEquipmentLabel,
+} from '@/features/exercises/utils/catalogFacets';
 import { findExerciseSubstitutes } from '@/features/exercises/utils/substitutes';
 import { useWorkoutStore } from '@/features/workouts/store/useWorkoutStore';
 import { BottomSheet } from '@/shared/components/BottomSheet';
@@ -28,6 +32,8 @@ import { resolveMediaUrl } from '@/shared/platform/supabaseClient';
 export function ExerciseDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const setSelectedExerciseId = useExerciseCatalogStore((s) => s.setSelectedExerciseId);
 
   const userWorkouts = useWorkoutStore((s) => s.userWorkouts);
   const favoriteIds = useWorkoutStore((s) => s.favoriteExerciseIds);
@@ -41,14 +47,29 @@ export function ExerciseDetailPage() {
 
   const exercise = slug ? SEED_EXERCISES_BY_SLUG[slug] : undefined;
 
+  useEffect(() => {
+    if (exercise) {
+      setSelectedExerciseId(exercise.id);
+    }
+  }, [exercise, setSelectedExerciseId]);
+
   const substitutes = useMemo(
     () => (exercise ? findExerciseSubstitutes(exercise, SEED_EXERCISES, { limit: 3 }) : []),
     [exercise],
   );
 
+  const handleGoBack = () => {
+    const state = location.state as { fromCatalog?: boolean } | null;
+    if (state?.fromCatalog || window.history.length > 1) {
+      navigate(-1);
+      return;
+    }
+    navigate('/');
+  };
+
   if (!exercise) {
     return (
-      <div className="mx-auto w-full max-w-3xl py-12 text-center safe-top safe-x">
+      <div className="df-view-enter mx-auto w-full max-w-3xl py-12 text-center safe-top safe-x">
         <h1 className="text-xl font-bold text-[var(--text-primary)]">
           Exercício não encontrado
         </h1>
@@ -56,15 +77,16 @@ export function ExerciseDetailPage() {
           Este exercício pode ter sido movido ou removido.
         </p>
         <Link to="/" className="mt-5 inline-block">
-          <Button variant="primary">Voltar para a busca</Button>
+          <Button variant="primary">Voltar para Exercícios</Button>
         </Link>
       </div>
     );
   }
 
   const categoryMeta = EXERCISE_CATEGORY_META[exercise.category];
+  const categoryShort = CATALOG_CATEGORY_META[exercise.category].label;
   const muscleMeta = MUSCLE_GROUP_META[exercise.muscleGroup];
-  const equipmentMeta = EQUIPMENT_META[exercise.equipment];
+  const equipmentLabel = getExerciseEquipmentLabel(exercise);
   const isFavorite = favoriteIds.includes(exercise.id);
 
   const handleAddExisting = (workoutId: string, workoutName: string) => {
@@ -93,47 +115,20 @@ export function ExerciseDetailPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-6xl pt-2 pb-nav-safe safe-top safe-x lg:pt-6">
-      {/* 1. CABEÇALHO COMPACTO (acima da dobra) */}
-      <header className="mb-4 flex items-start gap-2.5 lg:mb-6 lg:gap-3.5">
+    <div className="df-view-enter mx-auto w-full max-w-6xl pt-2 pb-nav-safe safe-top safe-x lg:pt-6">
+      {/* Barra superior limpa com botão claro para voltar ao ponto anterior da lista */}
+      <div className="mb-3 flex items-center justify-between gap-2 lg:mb-4">
         <Button
           variant="outline"
-          size="icon"
+          size="md"
+          haptic
           aria-label="Voltar"
-          onClick={() => navigate(-1)}
-          className="mt-0.5 shrink-0"
+          onClick={handleGoBack}
+          className="px-3.5 text-sm"
         >
-          <ArrowLeft className="h-5 w-5" />
+          <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>Voltar</span>
         </Button>
-
-        <div className="min-w-0 flex-1">
-          <h1 className="fluid-page-title font-extrabold leading-tight text-[var(--text-primary)]">
-            {exercise.name}
-          </h1>
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-            <span
-              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-extrabold ${categoryMeta.badgeClass}`}
-            >
-              {categoryMeta.code}
-            </span>
-            <span
-              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold ${muscleMeta.accentClass}`}
-            >
-              {exercise.primaryMuscle}
-            </span>
-            <span className="inline-flex items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] px-2.5 py-0.5 text-xs font-semibold text-[var(--text-secondary)]">
-              {equipmentMeta.label}
-            </span>
-            <span className="inline-flex items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-muted)]">
-              {DIFFICULTY_META[exercise.difficulty].label}
-            </span>
-          </div>
-          {exercise.popularNames.length > 0 && (
-            <p className="mt-1 text-xs text-[var(--text-muted)]">
-              Nomes populares: {exercise.popularNames.slice(0, 3).join(' · ')}
-            </p>
-          )}
-        </div>
 
         <Button
           variant="outline"
@@ -144,10 +139,40 @@ export function ExerciseDetailPage() {
             void triggerHapticTap();
             toggleFavorite(exercise.id);
           }}
-          className={`mt-0.5 shrink-0 ${isFavorite ? 'text-amber-500 border-amber-500/40' : ''}`}
+          className={`shrink-0 ${isFavorite ? 'text-amber-500 border-amber-500/40' : ''}`}
         >
           <Star className={`h-5 w-5 ${isFavorite ? 'fill-current' : ''}`} />
         </Button>
+      </div>
+
+      {/* 1. CABEÇALHO DO EXERCÍCIO */}
+      <header className="mb-4 lg:mb-6">
+        <h1 className="fluid-page-title font-extrabold leading-tight text-[var(--text-primary)]">
+          {exercise.name}
+        </h1>
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <span
+            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold ${categoryMeta.badgeClass}`}
+          >
+            {categoryShort}
+          </span>
+          <span
+            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${muscleMeta.accentClass}`}
+          >
+            {exercise.primaryMuscle}
+          </span>
+          <span className="inline-flex items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] px-2.5 py-0.5 text-xs font-semibold text-[var(--text-secondary)]">
+            {equipmentLabel}
+          </span>
+          <span className="inline-flex items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-0.5 text-xs font-semibold text-[var(--text-muted)]">
+            {DIFFICULTY_META[exercise.difficulty].label}
+          </span>
+        </div>
+        {exercise.popularNames.length > 0 && (
+          <p className="mt-1.5 text-xs text-[var(--text-muted)]">
+            Também conhecido como: {exercise.popularNames.slice(0, 3).join(' · ')}
+          </p>
+        )}
       </header>
 
       {/* Layout principal: empilhado no Mobile/iPhone; 2 colunas com Player fixo no Desktop */}
@@ -221,7 +246,7 @@ export function ExerciseDetailPage() {
                         {sub.name}
                       </p>
                       <p className="text-xs text-[var(--text-muted)]">
-                        {EQUIPMENT_META[sub.equipment].label} · {sub.primaryMuscle}
+                        {getExerciseEquipmentLabel(sub)} · {sub.primaryMuscle}
                       </p>
                     </div>
                     <ChevronRight className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />

@@ -14,7 +14,7 @@ O **DestravaFIT** foi projetado para eliminar a fricção de quem está começan
 | **Exercícios no catálogo** | **90 exercícios** (4 categorias PUSH/PULL/LEGS/CORE, 18 músculos e 4 equipamentos) |
 | **Mídias otimizadas em loop** | **90 vídeos MP4 H.264** + **90 thumbnails WebP** |
 | **Migrations SQL (Supabase)** | **5 arquivos** em `supabase/migrations/` |
-| **Suítes de teste (Vitest)** | **7 suítes automatizadas** em `src/test/` |
+| **Suítes de teste (Vitest)** | **8 suítes automatizadas** em `src/test/` |
 | **Plataformas suportadas** | Web Mobile-First + PWA (iOS/Android) + App iOS nativo (Capacitor 7) |
 <!-- AUTO-METRICS:END -->
 
@@ -22,10 +22,11 @@ O **DestravaFIT** foi projetado para eliminar a fricção de quem está começan
 
 ## Principais Funcionalidades
 
-### 1. Grupos Musculares (PUSH, PULL, LEGS e CORE) & Catálogo Visual (`HomePage`)
-- **Seção dedicada "Grupos Musculares"** com 4 cards funcionais (**A. Membros Superiores — Empurrar (`PUSH`)**, **B. Membros Superiores — Puxar (`PULL`)**, **C. Membros Inferiores (`LEGS`)** e **D. Core (`CORE`)**), exibindo descrição da função, lista dos músculos pertencentes (18 regiões musculares no total), explicação anatômica de cada músculo e quantidade de exercícios.
-- **90 exercícios em português** (60 originais preservados + 30 novos complementares: 8 PUSH, 8 PULL, 8 LEGS com *Stiff com Barra* e 6 CORE) nos 4 equipamentos (**Peso corporal**, **Halteres**, **Máquinas** e **Barra**).
-- **Busca tolerante a nomes populares e erros de digitação** (*"puxada frente"*, *"serrote"*, *"peck deck"*, *"hip thrust"*, *"agachamnto"*), combinada com filtros de **Categoria Muscular**, **Músculo Específico**, **Equipamento**, **Nível de Dificuldade** (`Iniciante`, `Intermediário`, `Avançado`) e **Favoritos**.
+### 1. Aba "Exercícios" Reorganizada, Filtros Combináveis & Navegação Fluida (`HomePage`)
+- **Interface limpa e agrupamento expansível (`ExerciseGroupSection`):** organização dos **90 exercícios** sem duplicação por **Categoria** (*Empurrar*, *Puxar*, *Pernas*, *Core*) ou por **Grupo muscular** (*Peito*, *Costas*, *Ombros*, *Bíceps*, *Tríceps*, *Quadríceps*, *Posterior de coxa*, *Glúteos*, *Panturrilhas*, *Abdômen*), com controles para expandir e recolher grupos com transições suaves (`prefers-reduced-motion` respeitado).
+- **Cards limpos e padronizados (`ExerciseCard`):** exibem exclusivamente as informações essenciais (**nome do exercício**, **grupo muscular principal**, **equipamento** e **nível de dificuldade**) com miniatura anatômica, destaque visual do exercício selecionado e efeito hover discreto no Desktop.
+- **Sistema de filtros combináveis (`FilterChips` + `useExerciseSearch`):** pesquisa instantânea por nome/apelido combinada com filtros de **Categoria** (4), **Grupo muscular** (10), **Equipamento** (*Halteres*, *Barra*, *Máquinas*, *Cabos*, *Peso corporal*, *Outros*), **Nível** (*Iniciante*, *Intermediário*, *Avançado*) e **Favoritos**, com contador de resultados, chips de filtros ativos e botão para limpar tudo.
+- **Preservação integral de estado e rolagem (`useExerciseCatalogStore`):** ao abrir uma demonstração e voltar (ou navegar para outra aba e retornar), a tela restaura exatamente a posição vertical da rolagem, os filtros selecionados, o termo pesquisado, os grupos expandidos/recolhidos e o destaque do exercício aberto.
 - **Aviso educativo discreto** no primeiro acesso informando que o aplicativo não substitui profissional de Educação Física ou médico.
 
 ### 2. Demonstrações Anatômicas HD, Player iOS-First & Ficha Completa (`ExerciseDetailPage`)
@@ -166,20 +167,24 @@ DestravaFIT/
 │   │   │   │   └── useAuthStore.ts  # Store Zustand de sessão, perfil, sincronização, migração e logout limpo
 │   │   │   └── utils/
 │   │   │       └── legacyLocalData.ts  # Detector e limpeza segura de dados locais sem dono da versão pré-auth
-│   │   ├── exercises/  # Busca, filtros, cards, player anatômico iOS e substitutos
+│   │   ├── exercises/  # Busca, filtros combináveis, grupos expansíveis, player anatômico iOS e substitutos
 │   │   │   ├── components/
 │   │   │   │   ├── ExecutionGuide.tsx  # Guia escaneável com função/objetivo, séries/reps e passos
-│   │   │   │   ├── ExerciseCard.tsx  # Card leve com thumbnail anatômica, categoria, dificuldade e séries/reps
+│   │   │   │   ├── ExerciseCard.tsx  # Card limpo e padronizado (nome, grupo principal, equipamento, nível) com destaque de selecionado
+│   │   │   │   ├── ExerciseGroupSection.tsx  # Agrupamento expansível/recolhível suave de exercícios por categoria ou grupo muscular
 │   │   │   │   ├── ExercisePlayer.tsx  # Player anatômico iOS-first (0.5x/1x/1.5x, Repetir, multi-ângulo, 5 fases, mapa muscular e fallback)
-│   │   │   │   ├── FilterChips.tsx  # Filtros por Categoria Muscular, Músculo Específico, Equipamento e Nível
-│   │   │   │   ├── MuscleGroupsSection.tsx  # Seção Grupos Musculares (4 cards PUSH/PULL/LEGS/CORE + funções musculares)
+│   │   │   │   ├── FilterChips.tsx  # Filtros combináveis (Categoria, 10 Grupos musculares, 6 Equipamentos, Nível e Favoritos)
+│   │   │   │   ├── MuscleGroupsSection.tsx  # Componente de referência dos grupos musculares e descrições anatômicas
 │   │   │   │   └── SearchBar.tsx  # Busca instantânea mobile (16px anti-zoom iOS)
 │   │   │   ├── hooks/
-│   │   │   │   └── useExerciseSearch.ts  # Motor de busca normalizada/fuzzy + filtros por categoria/músculo/nível
+│   │   │   │   └── useExerciseSearch.ts  # Motor de busca normalizada/fuzzy + combinação de múltiplos filtros
 │   │   │   ├── pages/
-│   │   │   │   ├── ExerciseDetailPage.tsx  # Página de execução do exercício + substitutos inteligentes
-│   │   │   │   └── HomePage.tsx  # Tela Inicial com saudação do usuário, Grupos Musculares, Busca e Filtros
+│   │   │   │   ├── ExerciseDetailPage.tsx  # Página de execução do exercício com transição suave, retorno preservado e substitutos
+│   │   │   │   └── HomePage.tsx  # Aba Exercícios limpa com busca, filtros combináveis, grupos expansíveis e preservação de rolagem
+│   │   │   ├── store/  # Estado persistente em memória da aba Exercícios (filtros, grupos e rolagem)
+│   │   │   │   └── useExerciseCatalogStore.ts  # Store persistente em memória para filtros, busca, grupos expandidos e posição de rolagem
 │   │   │   ├── utils/
+│   │   │   │   ├── catalogFacets.ts  # Taxonomia funcional de 10 grupos musculares, 4 categorias, 6 equipamentos e 3 níveis
 │   │   │   │   └── substitutes.ts  # Algoritmo de sugestão de substitutos (aparelho ocupado)
 │   │   │   └── visuals/  # Motor anatômico IK 2D e cenas multi-perspectiva dos 90 exercícios
 │   │   │       ├── anatomicalEngine.ts  # Motor anatômico e biomecânico IK 2D (5 fases, destaque principal/secundário, mapa corporal)
@@ -226,11 +231,12 @@ DestravaFIT/
 │   │   └── utils/
 │   │       ├── audioBeep.ts  # Alerta sonoro leve via Web Audio API no fim do descanso
 │   │       └── textNormalize.ts  # Normalização sem acentos e distância de edição (busca fuzzy)
-│   ├── styles/  # Design System responsivo Desktop/iOS e tokens de contraste
-│   │   └── index.css  # Tokens Tailwind CSS v4, tipografia fluida clamp(), safe-areas iOS e proteção anti-zoom
+│   ├── styles/  # Design System responsivo Desktop/iOS, animações sutis e tokens de contraste
+│   │   └── index.css  # Tokens Tailwind CSS v4, tipografia fluida, animações sutis e safe-areas iOS
 │   ├── test/  # Suíte de testes automatizados (Vitest)
-│   │   ├── appFlow.test.tsx  # Testes ponta a ponta dos fluxos principais, grupos musculares e wizard
+│   │   ├── appFlow.test.tsx  # Testes ponta a ponta dos fluxos principais, catálogo e wizard
 │   │   ├── authAndIsolation.test.tsx  # Testes reais (1–14) de Auth, SQLite, isolamento IDOR, reload, reset e migração
+│   │   ├── exerciseCatalogUx.test.tsx  # Testes da aba Exercícios (filtros combináveis, grupos expansíveis e preservação de rolagem)
 │   │   ├── ExercisePlayer.test.tsx  # Testes do player anatômico (0.5x/1x/1.5x, Repetir, multi-ângulo, 90 mídias exclusivas)
 │   │   ├── exerciseSearch.test.ts  # Testes de busca popular, fuzzy, categorias e músculos específicos
 │   │   ├── planGenerator.test.ts  # Testes dos 90 exercícios, planos por foco, substitutos e backup

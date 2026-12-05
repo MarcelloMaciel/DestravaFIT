@@ -1,31 +1,31 @@
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ChevronRight,
+  ChevronsDownUp,
+  ChevronsUpDown,
   Dumbbell,
   Info,
   Moon,
   PlayCircle,
-  RotateCcw,
-  Sparkles,
-  Star,
   Sun,
 } from 'lucide-react';
 import { useTheme } from '@/app/providers/themeContext';
 import { SEED_EXERCISES } from '@/data/seedExercises';
 import {
-  EXERCISE_CATEGORY_META,
-  SPECIFIC_MUSCLE_META,
-  type Difficulty,
-  type Equipment,
-  type ExerciseCategory,
-  type SpecificMuscleId,
+  EXERCISE_CATEGORIES,
+  type Exercise,
 } from '@/domain/models/exercise';
-import { ExerciseCard } from '@/features/exercises/components/ExerciseCard';
+import { ExerciseGroupSection } from '@/features/exercises/components/ExerciseGroupSection';
 import { FilterChips } from '@/features/exercises/components/FilterChips';
-import { MuscleGroupsSection } from '@/features/exercises/components/MuscleGroupsSection';
 import { SearchBar } from '@/features/exercises/components/SearchBar';
 import { useExerciseSearch } from '@/features/exercises/hooks/useExerciseSearch';
+import { useExerciseCatalogStore } from '@/features/exercises/store/useExerciseCatalogStore';
+import {
+  CATALOG_CATEGORY_META,
+  CATALOG_MUSCLE_FILTER_IDS,
+  CATALOG_MUSCLE_FILTER_META,
+  getExercisePrimaryMuscleFilter,
+} from '@/features/exercises/utils/catalogFacets';
 import { useAuthStore } from '@/features/auth/store/useAuthStore';
 import { useWorkoutStore } from '@/features/workouts/store/useWorkoutStore';
 import { Button } from '@/shared/components/Button';
@@ -37,99 +37,160 @@ interface HomePageProps {
   onOpenSafetyInfo: () => void;
 }
 
+interface ExerciseGroupBucket {
+  key: string;
+  title: string;
+  dotClass: string;
+  exercises: Exercise[];
+}
+
 export function HomePage({ onOpenSafetyInfo }: HomePageProps) {
   const { theme, toggleTheme } = useTheme();
   const layout = useDeviceLayout();
   const user = useAuthStore((s) => s.user);
   const activeSession = useWorkoutStore((s) => s.activeSession);
-  const savedPlan = useWorkoutStore((s) => s.savedPlan);
   const favoriteIds = useWorkoutStore((s) => s.favoriteExerciseIds);
+
+  const query = useExerciseCatalogStore((s) => s.query);
+  const categories = useExerciseCatalogStore((s) => s.categories);
+  const muscleFilters = useExerciseCatalogStore((s) => s.muscleFilters);
+  const equipmentFilters = useExerciseCatalogStore((s) => s.equipmentFilters);
+  const difficulties = useExerciseCatalogStore((s) => s.difficulties);
+  const onlyFavorites = useExerciseCatalogStore((s) => s.onlyFavorites);
+  const groupBy = useExerciseCatalogStore((s) => s.groupBy);
+  const expandedGroups = useExerciseCatalogStore((s) => s.expandedGroups);
+  const filtersPanelOpen = useExerciseCatalogStore((s) => s.filtersPanelOpen);
+  const selectedExerciseId = useExerciseCatalogStore((s) => s.selectedExerciseId);
+
+  const setQuery = useExerciseCatalogStore((s) => s.setQuery);
+  const toggleCategory = useExerciseCatalogStore((s) => s.toggleCategory);
+  const toggleMuscleFilter = useExerciseCatalogStore((s) => s.toggleMuscleFilter);
+  const toggleEquipmentFilter = useExerciseCatalogStore((s) => s.toggleEquipmentFilter);
+  const toggleDifficulty = useExerciseCatalogStore((s) => s.toggleDifficulty);
+  const toggleOnlyFavorites = useExerciseCatalogStore((s) => s.toggleOnlyFavorites);
+  const setGroupBy = useExerciseCatalogStore((s) => s.setGroupBy);
+  const toggleGroupExpanded = useExerciseCatalogStore((s) => s.toggleGroupExpanded);
+  const setAllGroupsExpanded = useExerciseCatalogStore((s) => s.setAllGroupsExpanded);
+  const toggleFiltersPanel = useExerciseCatalogStore((s) => s.toggleFiltersPanel);
+  const setSelectedExerciseId = useExerciseCatalogStore((s) => s.setSelectedExerciseId);
+  const setScrollY = useExerciseCatalogStore((s) => s.setScrollY);
+  const clearAllFilters = useExerciseCatalogStore((s) => s.clearAllFilters);
 
   const firstName = user?.fullName.trim().split(/\s+/)[0] || '';
 
-  const [query, setQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<ExerciseCategory | null>(null);
-  const [selectedSpecificMuscle, setSelectedSpecificMuscle] =
-    useState<SpecificMuscleId | null>(null);
-  const [selectedEquipment, setSelectedEquipment] = useState<Equipment | null>(null);
-  const [selectedDifficulty, setSelectedDifficulty] = useState<Difficulty | null>(null);
-  const [onlyFavorites, setOnlyFavorites] = useState(false);
+  // Restaura exatamente a posição vertical anterior ao retornar de uma demonstração ou outra aba
+  useLayoutEffect(() => {
+    const savedY = useExerciseCatalogStore.getState().scrollY;
+    if (savedY <= 0) return;
 
-  const catalogListRef = useRef<HTMLDivElement | null>(null);
+    window.scrollTo(0, savedY);
+    const rafId = window.requestAnimationFrame(() => {
+      window.scrollTo(0, savedY);
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, []);
 
-  const handleSelectCategory = (
-    category: ExerciseCategory | null,
-    scrollToList = false,
-  ) => {
-    setSelectedCategory(category);
-    if (
-      category &&
-      selectedSpecificMuscle &&
-      SPECIFIC_MUSCLE_META[selectedSpecificMuscle].category !== category
-    ) {
-      setSelectedSpecificMuscle(null);
-    }
-    if (scrollToList && catalogListRef.current?.scrollIntoView) {
-      catalogListRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
-
-  const handleSelectSpecificMuscle = (muscle: SpecificMuscleId | null) => {
-    setSelectedSpecificMuscle(muscle);
-    if (muscle) {
-      setSelectedCategory(SPECIFIC_MUSCLE_META[muscle].category);
-    }
-  };
+  // Persiste a posição vertical enquanto o usuário navega pela lista
+  useEffect(() => {
+    let ticking = false;
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(() => {
+        setScrollY(window.scrollY);
+        ticking = false;
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, [setScrollY]);
 
   const filteredExercises = useExerciseSearch(SEED_EXERCISES, {
     query,
-    category: selectedCategory,
-    specificMuscle: selectedSpecificMuscle,
-    equipment: selectedEquipment,
-    difficulty: selectedDifficulty,
+    categories,
+    muscleFilters,
+    equipmentFilters,
+    difficulties,
     onlyFavorites,
     favoriteIds,
   });
 
   const hasFilters = Boolean(
     query.trim() ||
-      selectedCategory ||
-      selectedSpecificMuscle ||
-      selectedEquipment ||
-      selectedDifficulty ||
+      categories.length > 0 ||
+      muscleFilters.length > 0 ||
+      equipmentFilters.length > 0 ||
+      difficulties.length > 0 ||
       onlyFavorites,
   );
 
-  const clearAllFilters = () => {
-    setQuery('');
-    setSelectedCategory(null);
-    setSelectedSpecificMuscle(null);
-    setSelectedEquipment(null);
-    setSelectedDifficulty(null);
-    setOnlyFavorites(false);
-  };
+  const groupedExercises = useMemo<ExerciseGroupBucket[]>(() => {
+    if (groupBy === 'category') {
+      const buckets: ExerciseGroupBucket[] = [];
+      for (const cat of EXERCISE_CATEGORIES) {
+        const items = filteredExercises.filter((ex) => ex.category === cat);
+        if (items.length === 0) continue;
+        const meta = CATALOG_CATEGORY_META[cat];
+        buckets.push({
+          key: `category:${cat}`,
+          title: meta.label,
+          dotClass: meta.dotClass,
+          exercises: items,
+        });
+      }
+      return buckets;
+    }
+
+    const buckets: ExerciseGroupBucket[] = [];
+    for (const muscleId of CATALOG_MUSCLE_FILTER_IDS) {
+      const items = filteredExercises.filter(
+        (ex) => getExercisePrimaryMuscleFilter(ex) === muscleId,
+      );
+      if (items.length === 0) continue;
+      const meta = CATALOG_MUSCLE_FILTER_META[muscleId];
+      buckets.push({
+        key: `muscle:${muscleId}`,
+        title: meta.label,
+        dotClass: meta.dotClass,
+        exercises: items,
+      });
+    }
+    return buckets;
+  }, [filteredExercises, groupBy]);
+
+  const groupKeys = useMemo(() => groupedExercises.map((g) => g.key), [groupedExercises]);
+  const allExpanded =
+    groupKeys.length > 0 && groupKeys.every((key) => expandedGroups[key] ?? true);
+
+  const handleOpenExercise = useCallback(
+    (exercise: Exercise) => {
+      setScrollY(window.scrollY);
+      setSelectedExerciseId(exercise.id);
+    },
+    [setScrollY, setSelectedExerciseId],
+  );
 
   return (
-    <div className="mx-auto w-full max-w-6xl pt-3 pb-nav-safe safe-top safe-x lg:pt-6">
-      {/* Cabeçalho adaptado: compacto com controles rápidos no Mobile; limpo e editorial no Desktop */}
-      <header className="mb-4 flex items-center justify-between gap-3 lg:mb-6">
-        <div className="flex min-w-0 items-center gap-2.5 lg:gap-3">
+    <div className="df-view-enter mx-auto w-full max-w-6xl pt-3 pb-nav-safe safe-top safe-x lg:pt-6">
+      {/* Cabeçalho limpo e focado */}
+      <header className="mb-4 flex items-center justify-between gap-3 lg:mb-5">
+        <div className="flex min-w-0 items-center gap-2.5">
           {!layout.isDesktop && (
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-emerald-400 shadow-xs dark:bg-emerald-500/15 dark:ring-1 dark:ring-emerald-400/30">
               <Dumbbell className="h-5 w-5" aria-hidden="true" />
             </div>
           )}
-          <div className="min-w-0">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
             <h1 className="fluid-page-title truncate font-extrabold tracking-tight text-[var(--text-primary)]">
-              {layout.isDesktop
-                ? firstName
-                  ? `Olá, ${firstName} — Biblioteca de Exercícios`
-                  : 'Biblioteca de Exercícios'
-                : `DestravaFIT${firstName ? ` · Olá, ${firstName}` : ''}`}
+              Exercícios
             </h1>
-            <p className="truncate text-xs font-medium text-[var(--text-muted)] lg:mt-0.5 lg:text-sm">
-              {SEED_EXERCISES.length} exercícios com demonstração anatômica HD · Guia para iniciantes
-            </p>
+            {firstName && (
+              <span className="truncate text-xs font-semibold text-[var(--text-muted)] sm:text-sm">
+                Olá, {firstName}
+              </span>
+            )}
           </div>
         </div>
 
@@ -168,155 +229,159 @@ export function HomePage({ onOpenSafetyInfo }: HomePageProps) {
         )}
       </header>
 
-      {/* Atalhos rápidos: Treino Ativo + Plano Personalizado por Foco */}
-      <section className="mb-5 space-y-2.5 lg:mb-6">
-        <div
-          className={`grid grid-cols-1 gap-2.5 lg:gap-3.5 ${
-            activeSession ? 'md:grid-cols-2' : ''
-          }`}
-        >
-          {activeSession && (
-            <Link
-              to={`/treino/${activeSession.workoutId}/ativo`}
-              className="flex min-h-[62px] items-center justify-between gap-3 rounded-2xl bg-[var(--accent)] px-4 py-3 text-[var(--accent-contrast)] shadow-md transition-transform active:scale-[0.99]"
-            >
-              <div className="flex min-w-0 items-center gap-3">
-                <PlayCircle className="h-7 w-7 shrink-0" aria-hidden="true" />
-                <div className="min-w-0">
-                  <p className="text-xs font-bold uppercase tracking-wide opacity-90">
-                    Treino em andamento
-                  </p>
-                  <p className="truncate text-sm font-extrabold">
-                    {activeSession.workoutName}
-                  </p>
-                </div>
-              </div>
-              <span className="shrink-0 rounded-full bg-black/15 px-3 py-1 text-xs font-bold">
-                Continuar
-              </span>
-            </Link>
-          )}
-
+      {/* Atalho discreto exibido apenas quando há treino ativo em andamento */}
+      {activeSession && (
+        <div className="mb-4">
           <Link
-            to="/plano"
-            className="flex min-h-[62px] items-center justify-between gap-3 rounded-2xl border border-[var(--accent)]/40 bg-[var(--bg-surface)] px-4 py-3 shadow-xs transition-colors hover:border-[var(--accent)] active:scale-[0.99]"
+            to={`/treino/${activeSession.workoutId}/ativo`}
+            className="flex min-h-[54px] items-center justify-between gap-3 rounded-2xl bg-[var(--accent)] px-4 py-2.5 text-[var(--accent-contrast)] shadow-sm transition-transform active:scale-[0.99]"
           >
-            <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent)]/15 text-[var(--accent)]">
-                <Sparkles className="h-5 w-5" aria-hidden="true" />
-              </div>
+            <div className="flex min-w-0 items-center gap-2.5">
+              <PlayCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
               <div className="min-w-0">
-                <p className="text-sm font-extrabold text-[var(--text-primary)]">
-                  {savedPlan ? savedPlan.title : 'Montar Meu Plano Personalizado'}
+                <p className="text-[11px] font-bold uppercase tracking-wide opacity-90">
+                  Treino em andamento
                 </p>
-                <p className="truncate text-xs text-[var(--text-muted)]">
-                  {savedPlan
-                    ? `${savedPlan.workouts.length} treinos prontos para o seu foco · Ver agenda`
-                    : 'Escolha seu foco, dias e equipamentos em 30 segundos'}
-                </p>
+                <p className="truncate text-sm font-extrabold">{activeSession.workoutName}</p>
               </div>
             </div>
-            <ChevronRight className="h-5 w-5 shrink-0 text-[var(--accent)]" aria-hidden="true" />
+            <span className="shrink-0 rounded-full bg-black/15 px-3 py-1 text-xs font-bold">
+              Continuar
+            </span>
           </Link>
         </div>
+      )}
 
+      <div className="mb-4">
         <PwaInstallPrompt />
-      </section>
-
-      {/* Seção dedicada: Grupos Musculares (4 categorias + funções + quantidade) */}
-      <MuscleGroupsSection
-        exercises={SEED_EXERCISES}
-        selectedCategory={selectedCategory}
-        selectedSpecificMuscle={selectedSpecificMuscle}
-        onSelectCategory={handleSelectCategory}
-        onSelectSpecificMuscle={handleSelectSpecificMuscle}
-      />
-
-      {/* Busca instantânea (fixa no topo ao rolar no mobile; alinhada no desktop) */}
-      <div className="sticky top-0 z-20 -mx-4 mb-3 border-b border-[var(--border-subtle)]/70 bg-[var(--bg-app)]/95 px-4 pt-1 pb-3 backdrop-blur-md sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:mb-4 lg:border-b-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
-        <SearchBar value={query} onChange={setQuery} />
       </div>
 
-      {/* Filtros completos: Categoria Muscular, Músculo Específico, Equipamento, Nível e Favoritos */}
-      <section className="mb-5 space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 shadow-xs sm:p-4 lg:mb-6">
+      {/* Área de Pesquisa e Filtros combináveis */}
+      <section aria-label="Pesquisa e filtros de exercícios" className="mb-5 space-y-3">
+        <div className="sticky top-0 z-20 -mx-4 border-b border-[var(--border-subtle)]/60 bg-[var(--bg-app)]/95 px-4 pt-1 pb-2.5 backdrop-blur-md sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:border-b-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+          <SearchBar value={query} onChange={setQuery} />
+        </div>
+
         <FilterChips
-          selectedCategory={selectedCategory}
-          onSelectCategory={(cat) => handleSelectCategory(cat, false)}
-          selectedSpecificMuscle={selectedSpecificMuscle}
-          onSelectSpecificMuscle={handleSelectSpecificMuscle}
-          selectedEquipment={selectedEquipment}
-          onSelectEquipment={setSelectedEquipment}
-          selectedDifficulty={selectedDifficulty}
-          onSelectDifficulty={setSelectedDifficulty}
+          selectedCategories={categories}
+          onToggleCategory={toggleCategory}
+          selectedMuscleFilters={muscleFilters}
+          onToggleMuscleFilter={toggleMuscleFilter}
+          selectedEquipmentFilters={equipmentFilters}
+          onToggleEquipmentFilter={toggleEquipmentFilter}
+          selectedDifficulties={difficulties}
+          onToggleDifficulty={toggleDifficulty}
+          onlyFavorites={onlyFavorites}
+          favoriteCount={favoriteIds.length}
+          onToggleOnlyFavorites={toggleOnlyFavorites}
+          filtersOpen={filtersPanelOpen}
+          onToggleFiltersOpen={toggleFiltersPanel}
+          hasAnyFilter={hasFilters}
+          onClearAll={clearAllFilters}
         />
+      </section>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)]/70 pt-2.5">
-          <button
-            type="button"
-            aria-pressed={onlyFavorites}
-            onClick={() => {
-              void triggerHapticTap();
-              setOnlyFavorites((prev) => !prev);
-            }}
-            className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-bold transition-colors cursor-pointer ${
-              onlyFavorites
-                ? 'border-amber-500 bg-amber-500 text-slate-950'
-                : 'border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] text-[var(--text-secondary)]'
-            }`}
+      {/* Barra de resumo: quantidade encontrada + modo de agrupamento + expandir/recolher */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--border-subtle)]/70 pb-3">
+        <p
+          data-testid="exercise-results-count"
+          className="text-xs font-bold text-[var(--text-secondary)] sm:text-sm"
+        >
+          {filteredExercises.length}{' '}
+          {filteredExercises.length === 1 ? 'exercício encontrado' : 'exercícios encontrados'}
+        </p>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Alternador de agrupamento: Categorias vs Grupos Musculares */}
+          <div
+            role="group"
+            aria-label="Agrupar exercícios por"
+            className="inline-flex items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0.5"
           >
-            <Star className={`h-3.5 w-3.5 ${onlyFavorites ? 'fill-current' : ''}`} />
-            Favoritos{favoriteIds.length > 0 ? ` (${favoriteIds.length})` : ''}
-          </button>
-
-          {hasFilters && (
             <button
               type="button"
-              onClick={clearAllFilters}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 text-xs font-bold text-[var(--accent)] hover:bg-[var(--bg-surface-muted)] cursor-pointer"
+              aria-pressed={groupBy === 'category'}
+              onClick={() => {
+                void triggerHapticTap();
+                setGroupBy('category');
+              }}
+              className={`df-chip min-h-[34px] rounded-lg px-2.5 text-xs font-semibold cursor-pointer ${
+                groupBy === 'category'
+                  ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
             >
-              <RotateCcw className="h-3.5 w-3.5" />
-              Limpar filtros
+              Categorias
+            </button>
+            <button
+              type="button"
+              aria-pressed={groupBy === 'muscle'}
+              onClick={() => {
+                void triggerHapticTap();
+                setGroupBy('muscle');
+              }}
+              className={`df-chip min-h-[34px] rounded-lg px-2.5 text-xs font-semibold cursor-pointer ${
+                groupBy === 'muscle'
+                  ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              Músculos
+            </button>
+          </div>
+
+          {groupedExercises.length > 1 && (
+            <button
+              type="button"
+              onClick={() => {
+                void triggerHapticTap();
+                setAllGroupsExpanded(groupKeys, !allExpanded);
+              }}
+              className="df-chip inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
+            >
+              {allExpanded ? (
+                <>
+                  <ChevronsDownUp className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Recolher</span>
+                </>
+              ) : (
+                <>
+                  <ChevronsUpDown className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Expandir</span>
+                </>
+              )}
             </button>
           )}
         </div>
-      </section>
-
-      {/* Contador de resultados + indicador da categoria/músculo selecionado */}
-      <div
-        ref={catalogListRef}
-        className="mb-3 flex flex-wrap items-center justify-between gap-2 scroll-mt-20"
-      >
-        <p className="text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">
-          {filteredExercises.length}{' '}
-          {filteredExercises.length === 1 ? 'exercício encontrado' : 'exercícios encontrados'}
-          {selectedCategory ? ` · ${EXERCISE_CATEGORY_META[selectedCategory].code}` : ''}
-          {selectedSpecificMuscle
-            ? ` · ${SPECIFIC_MUSCLE_META[selectedSpecificMuscle].shortLabel}`
-            : ''}
-        </p>
       </div>
 
-      {/* Grade responsiva de exercícios: 1 col no iPhone, 2 cols em tablet/notebook, 3 cols em desktop amplo */}
-      {filteredExercises.length > 0 ? (
-        <div
-          data-testid="exercise-catalog-grid"
-          className="grid grid-cols-1 gap-2.5 md:grid-cols-2 lg:gap-3.5 2xl:grid-cols-3"
-        >
-          {filteredExercises.map((exercise) => (
-            <ExerciseCard key={exercise.id} exercise={exercise} />
+      {/* Grupos expansíveis de exercícios */}
+      {groupedExercises.length > 0 ? (
+        <div data-testid="exercise-catalog-grid" className="space-y-4">
+          {groupedExercises.map((group) => (
+            <ExerciseGroupSection
+              key={group.key}
+              groupKey={group.key}
+              title={group.title}
+              dotClass={group.dotClass}
+              exercises={group.exercises}
+              expanded={expandedGroups[group.key] ?? true}
+              onToggle={() => toggleGroupExpanded(group.key)}
+              selectedExerciseId={selectedExerciseId}
+              onOpenExercise={handleOpenExercise}
+            />
           ))}
         </div>
       ) : (
-        <div className="rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 py-10 text-center">
+        <div className="rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 py-12 text-center">
           <p className="text-base font-bold text-[var(--text-primary)]">
             Nenhum exercício encontrado
           </p>
           <p className="mt-1.5 text-sm text-[var(--text-muted)]">
-            Tente buscar por nomes simples como &ldquo;agachamento&rdquo;, &ldquo;puxada
-            frente&rdquo; ou limpe os filtros selecionados.
+            Ajuste os filtros aplicados ou busque por outro nome de exercício.
           </p>
           <Button variant="primary" size="md" onClick={clearAllFilters} className="mt-4">
-            Ver todos os {SEED_EXERCISES.length} exercícios
+            Limpar filtros
           </Button>
         </div>
       )}
