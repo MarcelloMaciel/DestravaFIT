@@ -115,7 +115,7 @@ export function ExerciseDetailPage() {
   };
 
   return (
-    <div className="df-view-enter mx-auto w-full max-w-6xl pt-2 pb-nav-safe safe-top safe-x lg:pt-6">
+    <div className="df-view-enter mx-auto w-full max-w-6xl pt-3 pb-nav-safe safe-x lg:pt-6">
       {/* Barra superior limpa com botão claro para voltar ao ponto anterior da lista */}
       <div className="mb-3 flex items-center justify-between gap-2 lg:mb-4">
         <Button

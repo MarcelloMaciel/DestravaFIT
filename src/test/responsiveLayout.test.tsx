@@ -86,7 +86,9 @@ describe('Adaptação Responsiva Desktop e iPhone (iOS)', () => {
   });
 
   afterEach(() => {
-    setViewport(originalWidth, originalHeight);
+    act(() => {
+      setViewport(originalWidth, originalHeight);
+    });
   });
 
   it('identifica corretamente os 6 cenários de tela e características de Safari/iOS', () => {
@@ -183,6 +185,8 @@ describe('Adaptação Responsiva Desktop e iPhone (iOS)', () => {
     const sidebar = screen.getByTestId('desktop-sidebar');
     expect(sidebar).toBeInTheDocument();
     expect(screen.queryByTestId('mobile-bottom-nav')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('mobile-top-bar')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('mobile-nav-drawer')).not.toBeInTheDocument();
     expect(screen.getByTestId('exercise-catalog-grid')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /^Exercícios$/i })).toBeInTheDocument();
     expect(screen.getByText(/Olá, Marina/i)).toBeInTheDocument();
@@ -198,15 +202,16 @@ describe('Adaptação Responsiva Desktop e iPhone (iOS)', () => {
     expect(screen.getByText('responsivo@destravafit.test')).toBeInTheDocument();
   });
 
-  it('renderiza experiência iPhone/Mobile (BottomNav fixa, sem sidebar) em tela pequena e grande', () => {
+  it('renderiza experiência iPhone/Mobile (cabeçalho compacto + BottomNav + Drawer, sem sidebar desktop) em tela pequena e grande', () => {
     setViewport(375, 667);
     seedAuthenticatedUser();
     renderAt('/');
 
     expect(document.documentElement.dataset.experience).toBe('mobile');
+    expect(screen.getByTestId('mobile-top-bar')).toBeInTheDocument();
+    expect(screen.getByTestId('mobile-menu-button')).toBeInTheDocument();
     expect(screen.getByTestId('mobile-bottom-nav')).toBeInTheDocument();
     expect(screen.queryByTestId('desktop-sidebar')).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Abrir perfil da conta/i })).toBeInTheDocument();
 
     // Abre detalhe de exercício com Player e guia no iPhone
     const searchInput = screen.getByRole('searchbox');
@@ -214,6 +219,68 @@ describe('Adaptação Responsiva Desktop e iPhone (iOS)', () => {
     const link = screen.getAllByRole('link', { name: /Supino Reto/i })[0];
     fireEvent.click(link);
     expect(screen.getByLabelText(/Demonstração visual do exercício/i)).toBeInTheDocument();
+  });
+
+  it('opera o menu lateral (Drawer Navigation) exclusivo do iPhone/iOS com todas as abas e fechamentos completos', () => {
+    setViewport(390, 844);
+    seedAuthenticatedUser();
+    renderAt('/');
+
+    // Drawer inicia fechado
+    expect(screen.queryByTestId('mobile-nav-drawer')).not.toBeInTheDocument();
+
+    // 1. Abre pelo botão de menu no cabeçalho mobile
+    fireEvent.click(screen.getByTestId('mobile-menu-button'));
+    const drawer = screen.getByTestId('mobile-nav-drawer');
+    expect(drawer).toBeInTheDocument();
+
+    // Verifica todas as abas existentes e destaque da aba ativa ('Exercícios')
+    const exercisesLink = within(drawer).getByRole('link', { name: /Exercícios/i });
+    const planLink = within(drawer).getByRole('link', { name: /Meu Plano/i });
+    const workoutsLink = within(drawer).getByRole('link', { name: /^Treinos$/i });
+    const profileLink = within(drawer).getByRole('link', { name: /^Perfil$/i });
+    expect(exercisesLink).toHaveAttribute('aria-current', 'page');
+    expect(planLink).toBeInTheDocument();
+    expect(workoutsLink).toBeInTheDocument();
+    expect(profileLink).toBeInTheDocument();
+
+    // 2. Fecha ao selecionar uma aba e navega para ela
+    fireEvent.click(workoutsLink);
+    expect(screen.queryByTestId('mobile-nav-drawer')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Meus Treinos/i })).toBeInTheDocument();
+
+    // Inicia um treino para validar aparição da aba dinâmica "Treino Ativo" no Drawer
+    fireEvent.click(screen.getAllByRole('button', { name: /Treinar agora/i })[0]);
+    expect(screen.getByTestId('rest-timer-display')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('mobile-menu-button'));
+    const drawerWithActive = screen.getByTestId('mobile-nav-drawer');
+    const activeWorkoutLink = within(drawerWithActive).getByRole('link', {
+      name: /Treino Ativo/i,
+    });
+    expect(activeWorkoutLink).toHaveAttribute('aria-current', 'page');
+
+    // 3. Fecha ao tocar fora (backdrop)
+    fireEvent.click(screen.getByTestId('mobile-drawer-backdrop'));
+    expect(screen.queryByTestId('mobile-nav-drawer')).not.toBeInTheDocument();
+
+    // 4. Fecha pelo botão X dedicado
+    fireEvent.click(screen.getByTestId('mobile-menu-button'));
+    expect(screen.getByTestId('mobile-nav-drawer')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Fechar menu de navegação/i }));
+    expect(screen.queryByTestId('mobile-nav-drawer')).not.toBeInTheDocument();
+
+    // 5. Fecha pela tecla Escape
+    fireEvent.click(screen.getByTestId('mobile-menu-button'));
+    expect(screen.getByTestId('mobile-nav-drawer')).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByTestId('mobile-nav-drawer')).not.toBeInTheDocument();
+
+    // 6. Navega para Perfil via Drawer
+    fireEvent.click(screen.getByTestId('mobile-menu-button'));
+    fireEvent.click(within(screen.getByTestId('mobile-nav-drawer')).getByRole('link', { name: /^Perfil$/i }));
+    expect(screen.queryByTestId('mobile-nav-drawer')).not.toBeInTheDocument();
+    expect(screen.getByText('responsivo@destravafit.test')).toBeInTheDocument();
   });
 
   it('alterna dinamicamente entre Desktop e Mobile ao redimensionar a janela preservando rota e estado', () => {
@@ -224,6 +291,7 @@ describe('Adaptação Responsiva Desktop e iPhone (iOS)', () => {
     // Começa em Desktop
     expect(screen.getByTestId('desktop-sidebar')).toBeInTheDocument();
     expect(screen.queryByTestId('mobile-bottom-nav')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('mobile-top-bar')).not.toBeInTheDocument();
 
     // Inicia Modo Treino e confirma cronômetro único
     fireEvent.click(screen.getAllByRole('button', { name: /Treinar agora/i })[0]);
@@ -234,6 +302,7 @@ describe('Adaptação Responsiva Desktop e iPhone (iOS)', () => {
       setViewport(390, 844);
     });
     expect(document.documentElement.dataset.experience).toBe('mobile');
+    expect(screen.getByTestId('mobile-top-bar')).toBeInTheDocument();
     expect(screen.getByTestId('mobile-bottom-nav')).toBeInTheDocument();
     expect(screen.queryByTestId('desktop-sidebar')).not.toBeInTheDocument();
     // Continua na mesma tela de treino ativo com 1 único cronômetro funcional
@@ -246,6 +315,7 @@ describe('Adaptação Responsiva Desktop e iPhone (iOS)', () => {
     expect(document.documentElement.dataset.experience).toBe('desktop');
     expect(screen.getByTestId('desktop-sidebar')).toBeInTheDocument();
     expect(screen.queryByTestId('mobile-bottom-nav')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('mobile-top-bar')).not.toBeInTheDocument();
   });
 
   it('adapta telas públicas de Login e Cadastro corretamente sem exibir navegação autenticada', () => {
@@ -258,6 +328,7 @@ describe('Adaptação Responsiva Desktop e iPhone (iOS)', () => {
     renderAt('/login');
 
     expect(screen.getByRole('heading', { name: /Entrar na sua conta/i })).toBeInTheDocument();
+    expect(screen.queryByTestId('mobile-top-bar')).not.toBeInTheDocument();
     expect(screen.queryByTestId('mobile-bottom-nav')).not.toBeInTheDocument();
     expect(screen.queryByTestId('desktop-sidebar')).not.toBeInTheDocument();
 

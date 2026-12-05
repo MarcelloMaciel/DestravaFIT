@@ -3,13 +3,8 @@ import { Link } from 'react-router-dom';
 import {
   ChevronsDownUp,
   ChevronsUpDown,
-  Dumbbell,
-  Info,
-  Moon,
   PlayCircle,
-  Sun,
 } from 'lucide-react';
-import { useTheme } from '@/app/providers/themeContext';
 import { SEED_EXERCISES } from '@/data/seedExercises';
 import {
   EXERCISE_CATEGORIES,
@@ -30,12 +25,7 @@ import { useAuthStore } from '@/features/auth/store/useAuthStore';
 import { useWorkoutStore } from '@/features/workouts/store/useWorkoutStore';
 import { Button } from '@/shared/components/Button';
 import { PwaInstallPrompt } from '@/shared/components/PwaInstallPrompt';
-import { useDeviceLayout } from '@/shared/hooks/useDeviceLayout';
 import { triggerHapticTap } from '@/shared/platform/nativeBridge';
-
-interface HomePageProps {
-  onOpenSafetyInfo: () => void;
-}
 
 interface ExerciseGroupBucket {
   key: string;
@@ -44,9 +34,7 @@ interface ExerciseGroupBucket {
   exercises: Exercise[];
 }
 
-export function HomePage({ onOpenSafetyInfo }: HomePageProps) {
-  const { theme, toggleTheme } = useTheme();
-  const layout = useDeviceLayout();
+export function HomePage() {
   const user = useAuthStore((s) => s.user);
   const activeSession = useWorkoutStore((s) => s.activeSession);
   const favoriteIds = useWorkoutStore((s) => s.favoriteExerciseIds);
@@ -173,60 +161,19 @@ export function HomePage({ onOpenSafetyInfo }: HomePageProps) {
   );
 
   return (
-    <div className="df-view-enter mx-auto w-full max-w-6xl pt-3 pb-nav-safe safe-top safe-x lg:pt-6">
+    <div className="df-view-enter mx-auto w-full max-w-6xl pt-4 pb-nav-safe safe-x lg:pt-6">
       {/* Cabeçalho limpo e focado */}
-      <header className="mb-4 flex items-center justify-between gap-3 lg:mb-5">
-        <div className="flex min-w-0 items-center gap-2.5">
-          {!layout.isDesktop && (
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-emerald-400 shadow-xs dark:bg-emerald-500/15 dark:ring-1 dark:ring-emerald-400/30">
-              <Dumbbell className="h-5 w-5" aria-hidden="true" />
-            </div>
+      <header className="mb-4 flex items-baseline justify-between gap-3 lg:mb-5">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+          <h1 className="fluid-page-title truncate font-extrabold tracking-tight text-[var(--text-primary)]">
+            Exercícios
+          </h1>
+          {firstName && (
+            <span className="truncate text-xs font-semibold text-[var(--text-muted)] sm:text-sm">
+              Olá, {firstName}
+            </span>
           )}
-          <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-            <h1 className="fluid-page-title truncate font-extrabold tracking-tight text-[var(--text-primary)]">
-              Exercícios
-            </h1>
-            {firstName && (
-              <span className="truncate text-xs font-semibold text-[var(--text-muted)] sm:text-sm">
-                Olá, {firstName}
-              </span>
-            )}
-          </div>
         </div>
-
-        {!layout.isDesktop && (
-          <div className="flex shrink-0 items-center gap-1.5">
-            <Link
-              to="/perfil"
-              aria-label="Abrir perfil da conta"
-              title="Meu perfil"
-              className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent)]/15 text-xs font-extrabold text-[var(--accent)] transition-colors hover:bg-[var(--accent)]/25"
-            >
-              {(firstName || 'DF').slice(0, 2).toUpperCase()}
-            </Link>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Aviso educativo e segurança"
-              onClick={onOpenSafetyInfo}
-            >
-              <Info className="h-5 w-5" />
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              haptic
-              aria-label={theme === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'}
-              onClick={toggleTheme}
-            >
-              {theme === 'dark' ? (
-                <Sun className="h-5 w-5 text-amber-400" />
-              ) : (
-                <Moon className="h-5 w-5 text-slate-700" />
-              )}
-            </Button>
-          </div>
-        )}
       </header>
 
       {/* Atalho discreto exibido apenas quando há treino ativo em andamento */}
@@ -258,9 +205,7 @@ export function HomePage({ onOpenSafetyInfo }: HomePageProps) {
 
       {/* Área de Pesquisa e Filtros combináveis */}
       <section aria-label="Pesquisa e filtros de exercícios" className="mb-5 space-y-3">
-        <div className="sticky top-0 z-20 -mx-4 border-b border-[var(--border-subtle)]/60 bg-[var(--bg-app)]/95 px-4 pt-1 pb-2.5 backdrop-blur-md sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:border-b-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
-          <SearchBar value={query} onChange={setQuery} />
-        </div>
+        <SearchBar value={query} onChange={setQuery} />
 
         <FilterChips
           selectedCategories={categories}
@@ -305,7 +250,7 @@ export function HomePage({ onOpenSafetyInfo }: HomePageProps) {
                 void triggerHapticTap();
                 setGroupBy('category');
               }}
-              className={`df-chip min-h-[34px] rounded-lg px-2.5 text-xs font-semibold cursor-pointer ${
+              className={`df-chip min-h-[38px] rounded-lg px-3 text-xs font-semibold cursor-pointer ${
                 groupBy === 'category'
                   ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -320,7 +265,7 @@ export function HomePage({ onOpenSafetyInfo }: HomePageProps) {
                 void triggerHapticTap();
                 setGroupBy('muscle');
               }}
-              className={`df-chip min-h-[34px] rounded-lg px-2.5 text-xs font-semibold cursor-pointer ${
+              className={`df-chip min-h-[38px] rounded-lg px-3 text-xs font-semibold cursor-pointer ${
                 groupBy === 'muscle'
                   ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -337,7 +282,7 @@ export function HomePage({ onOpenSafetyInfo }: HomePageProps) {
                 void triggerHapticTap();
                 setAllGroupsExpanded(groupKeys, !allExpanded);
               }}
-              className="df-chip inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
+              className="df-chip inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
             >
               {allExpanded ? (
                 <>

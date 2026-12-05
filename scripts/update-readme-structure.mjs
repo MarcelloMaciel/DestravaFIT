@@ -139,6 +139,7 @@ const FILE_NOTES = {
   'src/shared/components/BottomSheet.tsx': 'Folha inferior mobile-first no iPhone / diálogo central proporcional no Desktop',
   'src/shared/components/Button.tsx': 'Botão padronizado >= 44x44px (Apple HIG) + haptics',
   'src/shared/components/DesktopSidebar.tsx': 'Barra lateral persistente exclusiva da experiência Desktop (computadores e notebooks)',
+  'src/shared/components/MobileNavDrawer.tsx': 'Cabeçalho compacto e menu lateral deslizante (Drawer Navigation) exclusivo do iPhone/iOS',
   'src/shared/components/OfflineBanner.tsx': 'Indicador discreto de modo offline na academia',
   'src/shared/components/PwaInstallPrompt.tsx': 'Prompt de instalação PWA para iOS Safari e Android Chrome',
   'src/shared/hooks/useDeviceLayout.ts': 'Detecção automática Desktop vs iPhone/iOS, orientação, Safari e teclado virtual',
@@ -153,7 +154,7 @@ const FILE_NOTES = {
   'src/test/ExercisePlayer.test.tsx': 'Testes do player anatômico (0.5x/1x/1.5x, Repetir, multi-ângulo, 90 mídias exclusivas)',
   'src/test/exerciseSearch.test.ts': 'Testes de busca popular, fuzzy, categorias e músculos específicos',
   'src/test/planGenerator.test.ts': 'Testes dos 90 exercícios, planos por foco, substitutos e backup',
-  'src/test/responsiveLayout.test.tsx': 'Testes responsivos (Desktop grande, notebook, iPhone pequeno/grande, Safari/iOS e resize)',
+  'src/test/responsiveLayout.test.tsx': 'Testes responsivos (Desktop grande, notebook, iPhone pequeno/grande, Mobile Drawer, Safari/iOS e resize)',
   'src/test/setup.ts': 'Setup Vitest + jsdom e mocks de mídia',
   'src/test/workoutStore.test.ts': 'Testes de fichas, checklist, cache por usuário e cronômetro em background',
 };

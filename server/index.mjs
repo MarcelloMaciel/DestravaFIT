@@ -36,12 +36,74 @@ const server = http.createServer((req, res) => {
   // Opcionalmente serve a build SPA (dist/) em produção self-hosted
   if (fs.existsSync(DIST_DIR)) {
     const safeRel = path.normalize(url.pathname).replace(/^(\.\.[/\\])+/, '');
-    let filePath = path.join(DIST_DIR, safeRel === '/' ? 'index.html' : safeRel);
-    if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+    const distPrefix = DIST_DIR.endsWith(path.sep) ? DIST_DIR : `${DIST_DIR}${path.sep}`;
+    let filePath = path.resolve(DIST_DIR, safeRel === '/' ? 'index.html' : safeRel.replace(/^[/\\]+/, ''));
+    if (
+      (filePath !== DIST_DIR && !filePath.startsWith(distPrefix)) ||
+      !fs.existsSync(filePath) ||
+      fs.statSync(filePath).isDirectory()
+    ) {
+      if (url.pathname.startsWith('/media/') || url.pathname.startsWith('/assets/')) {
+        res.statusCode = 404;
+        res.end('Arquivo estático não encontrado.');
+        return;
+      }
       filePath = path.join(DIST_DIR, 'index.html');
     }
+
+    const stat = fs.statSync(filePath);
+    const totalSize = stat.size;
     const ext = path.extname(filePath).toLowerCase();
-    res.setHeader('Content-Type', MIME_TYPES[ext] || 'application/octet-stream');
+    const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+    const rangeHeader = req.headers.range;
+
+    // Suporte obrigatório a HTTP 206 Partial Content (Safari/iOS exige Range Requests para reproduzir vídeos MP4)
+    if (rangeHeader && /^bytes=\d*-\d*$/i.test(rangeHeader.trim())) {
+      const [rawStart, rawEnd] = rangeHeader.replace(/^bytes=/i, '').split('-');
+      let start = rawStart ? Number.parseInt(rawStart, 10) : 0;
+      let end = rawEnd ? Number.parseInt(rawEnd, 10) : totalSize - 1;
+
+      if (!rawStart && rawEnd) {
+        const suffixLen = Number.parseInt(rawEnd, 10);
+        start = Math.max(0, totalSize - suffixLen);
+        end = totalSize - 1;
+      }
+
+      if (Number.isNaN(start) || Number.isNaN(end) || start > end || start >= totalSize) {
+        res.statusCode = 416;
+        res.setHeader('Content-Range', `bytes */${totalSize}`);
+        res.end();
+        return;
+      }
+
+      end = Math.min(end, totalSize - 1);
+      const chunkSize = end - start + 1;
+
+      res.statusCode = 206;
+      res.setHeader('Content-Type', contentType);
+      res.setHeader('Accept-Ranges', 'bytes');
+      res.setHeader('Content-Range', `bytes ${start}-${end}/${totalSize}`);
+      res.setHeader('Content-Length', String(chunkSize));
+
+      if (req.method === 'HEAD') {
+        res.end();
+        return;
+      }
+
+      fs.createReadStream(filePath, { start, end }).pipe(res);
+      return;
+    }
+
+    res.statusCode = 200;
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Accept-Ranges', 'bytes');
+    res.setHeader('Content-Length', String(totalSize));
+
+    if (req.method === 'HEAD') {
+      res.end();
+      return;
+    }
+
     fs.createReadStream(filePath).pipe(res);
     return;
   }

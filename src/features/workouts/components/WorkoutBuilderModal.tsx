@@ -182,7 +182,7 @@ export function WorkoutBuilderModal({
                 <button
                   type="button"
                   onClick={() => setMuscleFilter(null)}
-                  className={`min-h-[36px] shrink-0 rounded-full px-3 text-xs font-bold cursor-pointer ${
+                  className={`df-chip min-h-[40px] shrink-0 rounded-full px-3.5 text-xs font-bold cursor-pointer ${
                     muscleFilter === null
                       ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
                       : 'bg-[var(--bg-surface)] text-[var(--text-secondary)]'
@@ -195,7 +195,7 @@ export function WorkoutBuilderModal({
                     key={group}
                     type="button"
                     onClick={() => setMuscleFilter(muscleFilter === group ? null : group)}
-                    className={`min-h-[36px] shrink-0 rounded-full px-3 text-xs font-bold cursor-pointer ${
+                    className={`df-chip min-h-[40px] shrink-0 rounded-full px-3.5 text-xs font-bold cursor-pointer ${
                       muscleFilter === group
                         ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
                         : 'bg-[var(--bg-surface)] text-[var(--text-secondary)]'
@@ -252,10 +252,10 @@ export function WorkoutBuilderModal({
                     className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] p-3"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <p className="text-sm font-bold text-[var(--text-primary)]">
+                      <p className="min-w-0 flex-1 text-sm font-bold text-[var(--text-primary)]">
                         {idx + 1}. {ex.name}
                       </p>
-                      <div className="flex items-center gap-1">
+                      <div className="flex shrink-0 items-center gap-1">
                         <button
                           type="button"
                           disabled={idx === 0}
@@ -263,7 +263,7 @@ export function WorkoutBuilderModal({
                           onClick={() =>
                             moveExerciseInWorkout(activeWorkout.id, item.id, 'up')
                           }
-                          className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] disabled:opacity-35 cursor-pointer"
+                          className="flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] disabled:opacity-35 cursor-pointer"
                         >
                           <ArrowUp className="h-4 w-4" />
                         </button>
@@ -274,7 +274,7 @@ export function WorkoutBuilderModal({
                           onClick={() =>
                             moveExerciseInWorkout(activeWorkout.id, item.id, 'down')
                           }
-                          className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] disabled:opacity-35 cursor-pointer"
+                          className="flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] disabled:opacity-35 cursor-pointer"
                         >
                           <ArrowDown className="h-4 w-4" />
                         </button>
@@ -284,7 +284,7 @@ export function WorkoutBuilderModal({
                           onClick={() =>
                             removeExerciseFromWorkout(activeWorkout.id, item.id)
                           }
-                          className="flex h-9 w-9 items-center justify-center rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400 cursor-pointer"
+                          className="flex h-11 w-11 items-center justify-center rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400 cursor-pointer"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -307,7 +307,7 @@ export function WorkoutBuilderModal({
                               sets: Math.max(1, Math.min(20, Number(e.target.value) || 1)),
                             })
                           }
-                          className="mt-0.5 min-h-[40px] w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-sm font-bold text-[var(--text-primary)]"
+                          className="mt-0.5 min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-sm font-bold text-[var(--text-primary)]"
                         />
                       </label>
 
@@ -323,7 +323,7 @@ export function WorkoutBuilderModal({
                               reps: e.target.value,
                             })
                           }
-                          className="mt-0.5 min-h-[40px] w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-sm font-bold text-[var(--text-primary)]"
+                          className="mt-0.5 min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-sm font-bold text-[var(--text-primary)]"
                         />
                       </label>
 
@@ -338,7 +338,7 @@ export function WorkoutBuilderModal({
                               restSeconds: Number(e.target.value),
                             })
                           }
-                          className="mt-0.5 min-h-[40px] w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-sm font-bold text-[var(--text-primary)]"
+                          className="mt-0.5 min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-sm font-bold text-[var(--text-primary)]"
                         >
                           <option value={45}>45s</option>
                           <option value={60}>60s</option>

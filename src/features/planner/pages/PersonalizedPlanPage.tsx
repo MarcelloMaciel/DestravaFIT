@@ -351,7 +351,7 @@ export function PersonalizedPlanPage() {
   }, [subState, activePlan]);
 
   return (
-    <div className="mx-auto w-full max-w-5xl pt-4 pb-nav-safe safe-top safe-x lg:pt-6">
+    <div className="mx-auto w-full max-w-5xl pt-4 pb-nav-safe safe-x lg:pt-6">
       {/* Cabeçalho */}
       <header className="mb-5 flex flex-wrap items-start justify-between gap-3 lg:mb-6">
         <div className="min-w-0 flex-1">
@@ -813,7 +813,7 @@ export function PersonalizedPlanPage() {
                               onClick={() =>
                                 setProfile((prev) => ({ ...prev, customCardioMinutes: m }))
                               }
-                              className={`min-h-[38px] rounded-lg border px-2.5 text-xs font-bold cursor-pointer ${
+                              className={`min-h-[42px] rounded-lg border px-3 text-xs font-bold cursor-pointer ${
                                 (profile.customCardioMinutes ?? 25) === m
                                   ? 'border-[var(--accent)] bg-emerald-500/10 text-[var(--text-primary)]'
                                   : 'border-[var(--border-subtle)] text-[var(--text-secondary)]'
@@ -838,7 +838,7 @@ export function PersonalizedPlanPage() {
                               key={mod}
                               type="button"
                               onClick={() => handleToggleCardioModality(mod)}
-                              className={`min-h-[38px] rounded-full border px-3 text-xs font-semibold transition-all cursor-pointer ${
+                              className={`min-h-[42px] rounded-full border px-3.5 text-xs font-semibold transition-all cursor-pointer ${
                                 active
                                   ? 'border-rose-500 bg-rose-500/10 text-rose-700 dark:text-rose-300'
                                   : 'border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] text-[var(--text-secondary)]'

@@ -5,6 +5,7 @@ import { RegisterSchema } from '@/domain/models/user';
 import { AuthLayout } from '@/features/auth/components/AuthLayout';
 import { PasswordInput } from '@/features/auth/components/PasswordInput';
 import { useAuthStore } from '@/features/auth/store/useAuthStore';
+import { BottomSheet } from '@/shared/components/BottomSheet';
 import { Button } from '@/shared/components/Button';
 
 interface RegisterFieldErrors {
@@ -218,14 +219,14 @@ export function RegisterPage() {
         />
 
         <div>
-          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)]/60 p-3 text-xs leading-relaxed text-[var(--text-secondary)]">
+          <label className="flex min-h-[48px] cursor-pointer items-start gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)]/60 p-3 text-xs leading-relaxed text-[var(--text-secondary)]">
             <input
               id="register-terms"
               type="checkbox"
               checked={acceptedTerms}
               onChange={(e) => setAcceptedTerms(e.target.checked)}
               disabled={submitting}
-              className="mt-0.5 h-4 w-4 shrink-0 rounded border-[var(--border-strong)] accent-[var(--accent)]"
+              className="mt-0.5 h-5 w-5 shrink-0 rounded border-[var(--border-strong)] accent-[var(--accent)]"
             />
             <span>
               Li e aceito os{' '}
@@ -259,54 +260,52 @@ export function RegisterPage() {
         </Button>
       </form>
 
-      {showTermsModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="terms-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
-        >
-          <div className="w-full max-w-md rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-2xl">
-            <h2
-              id="terms-modal-title"
-              className="text-base font-extrabold text-[var(--text-primary)]"
+      <BottomSheet
+        open={showTermsModal}
+        onClose={() => setShowTermsModal(false)}
+        title="Termos de Uso e Política de Privacidade"
+        footer={
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="md"
+              onClick={() => setShowTermsModal(false)}
+              className="flex-1"
             >
-              Termos de Uso e Política de Privacidade
-            </h2>
-            <div className="mt-3 max-h-64 space-y-2.5 overflow-y-auto text-xs leading-relaxed text-[var(--text-secondary)]">
-              <p>
-                <strong>1. Uso educativo:</strong> O DestravaFIT oferece orientações visuais e
-                organização de treinos para apoio na academia e não substitui avaliação médica ou
-                acompanhamento de profissional de Educação Física.
-              </p>
-              <p>
-                <strong>2. Privacidade e isolamento de dados:</strong> Seus dados pessoais (nome,
-                e-mail, fichas, plano semanal, favoritos, cargas e histórico) são armazenados de
-                forma vinculada exclusivamente à sua conta e protegidos contra acesso de terceiros.
-              </p>
-              <p>
-                <strong>3. Segurança da senha:</strong> Sua senha é protegida com criptografia
-                unidirecional segura no servidor e nunca é armazenada em texto puro.
-              </p>
-            </div>
-            <div className="mt-4 flex justify-end gap-2">
-              <Button variant="outline" size="md" onClick={() => setShowTermsModal(false)}>
-                Fechar
-              </Button>
-              <Button
-                variant="primary"
-                size="md"
-                onClick={() => {
-                  setAcceptedTerms(true);
-                  setShowTermsModal(false);
-                }}
-              >
-                Aceitar termos
-              </Button>
-            </div>
+              Fechar
+            </Button>
+            <Button
+              variant="primary"
+              size="md"
+              haptic
+              onClick={() => {
+                setAcceptedTerms(true);
+                setShowTermsModal(false);
+              }}
+              className="flex-1"
+            >
+              Aceitar termos
+            </Button>
           </div>
+        }
+      >
+        <div className="space-y-3 text-sm leading-relaxed text-[var(--text-secondary)]">
+          <p>
+            <strong>1. Uso educativo:</strong> O DestravaFIT oferece orientações visuais e
+            organização de treinos para apoio na academia e não substitui avaliação médica ou
+            acompanhamento de profissional de Educação Física.
+          </p>
+          <p>
+            <strong>2. Privacidade e isolamento de dados:</strong> Seus dados pessoais (nome,
+            e-mail, fichas, plano semanal, favoritos, cargas e histórico) são armazenados de
+            forma vinculada exclusivamente à sua conta e protegidos contra acesso de terceiros.
+          </p>
+          <p>
+            <strong>3. Segurança da senha:</strong> Sua senha é protegida com criptografia
+            unidirecional segura no servidor e nunca é armazenada em texto puro.
+          </p>
         </div>
-      )}
+      </BottomSheet>
     </AuthLayout>
   );
 }

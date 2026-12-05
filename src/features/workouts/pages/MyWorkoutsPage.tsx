@@ -96,7 +96,7 @@ export function MyWorkoutsPage() {
   const lastSession = workoutHistory[0];
 
   return (
-    <div className="mx-auto w-full max-w-6xl pt-4 pb-nav-safe safe-top safe-x lg:pt-6">
+    <div className="mx-auto w-full max-w-6xl pt-4 pb-nav-safe safe-x lg:pt-6">
       {/* Cabeçalho */}
       <header className="mb-5 flex items-center justify-between gap-3 lg:mb-6">
         <div className="min-w-0">

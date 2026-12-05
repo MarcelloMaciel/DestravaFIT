@@ -22,6 +22,7 @@ import { MyWorkoutsPage } from '@/features/workouts/pages/MyWorkoutsPage';
 import { AppErrorBoundary } from '@/shared/components/AppErrorBoundary';
 import { BottomNav } from '@/shared/components/BottomNav';
 import { DesktopSidebar } from '@/shared/components/DesktopSidebar';
+import { MobileNavDrawer } from '@/shared/components/MobileNavDrawer';
 import { OfflineBanner } from '@/shared/components/OfflineBanner';
 import {
   useDeviceLayout,
@@ -93,8 +94,9 @@ export function AppRoutes() {
   };
 
   const isAuthPath = AUTH_PATHS.some((p) => location.pathname.startsWith(p));
-  const showDesktopShell =
-    layout.isDesktop && authStatus === 'authenticated' && !isAuthPath;
+  const isAuthenticatedApp = authStatus === 'authenticated' && !isAuthPath;
+  const showDesktopShell = layout.isDesktop && isAuthenticatedApp;
+  const showMobileShell = !layout.isDesktop && isAuthenticatedApp;
 
   return (
     <div
@@ -110,7 +112,10 @@ export function AppRoutes() {
 
         <div className="flex min-w-0 flex-1 flex-col">
           <OfflineBanner />
-          {authStatus === 'authenticated' && !isAuthPath && <LegacyMigrationBanner />}
+          {showMobileShell && (
+            <MobileNavDrawer onOpenSafetyInfo={() => setReviewSafetyOpen(true)} />
+          )}
+          {isAuthenticatedApp && <LegacyMigrationBanner />}
 
           <main className="flex-1 min-w-0">
             <Routes>
@@ -146,7 +151,7 @@ export function AppRoutes() {
                 path="/"
                 element={
                   <ProtectedRoute>
-                    <HomePage onOpenSafetyInfo={() => setReviewSafetyOpen(true)} />
+                    <HomePage />
                   </ProtectedRoute>
                 }
               />

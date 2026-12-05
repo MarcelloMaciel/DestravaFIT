@@ -229,8 +229,36 @@ a {
   transform: scale(0.97);
 }
 
+@keyframes df-drawer-enter {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes df-backdrop-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.df-drawer-enter {
+  animation: df-drawer-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.df-backdrop-enter {
+  animation: df-backdrop-enter 180ms ease both;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .df-view-enter {
+  .df-view-enter,
+  .df-drawer-enter,
+  .df-backdrop-enter {
     animation: none !important;
   }
   .df-card-hover:hover,

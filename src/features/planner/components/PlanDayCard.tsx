@@ -133,7 +133,7 @@ export function PlanDayCard({
             void triggerHapticTap();
             setExpanded((prev) => !prev);
           }}
-          className="inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] px-2.5 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--accent)] cursor-pointer"
+          className="df-chip inline-flex min-h-[42px] shrink-0 items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] px-3 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--accent)] cursor-pointer"
         >
           <span>{expanded ? 'Recolher' : 'Detalhes'}</span>
           {expanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
@@ -185,7 +185,7 @@ export function PlanDayCard({
       </ol>
 
       {/* Linha resumo de Cardio */}
-      <div className="mt-2.5 flex items-start justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] px-3 py-2 text-xs">
+      <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] px-3 py-2 text-xs">
         <div className="min-w-0">
           <p className="font-bold text-[var(--text-primary)]">
             Cardio: {formatCardioSummary(workout.cardio)}
@@ -200,7 +200,7 @@ export function PlanDayCard({
           <button
             type="button"
             onClick={() => setEditingCardio((prev) => !prev)}
-            className="shrink-0 text-[11px] font-bold text-[var(--accent)] hover:underline cursor-pointer"
+            className="inline-flex min-h-[40px] shrink-0 items-center rounded-lg px-2.5 text-xs font-bold text-[var(--accent)] hover:bg-[var(--bg-surface)] cursor-pointer"
           >
             {editingCardio ? 'Fechar' : 'Ajustar'}
           </button>
@@ -209,8 +209,8 @@ export function PlanDayCard({
 
       {/* Editor inline rápido de Cardio do dia */}
       {!isPreview && editingCardio && onUpdateCardio && (
-        <div className="mt-2.5 space-y-2 rounded-xl border border-[var(--accent)]/40 bg-[var(--bg-app)] p-3 text-xs">
-          <div className="flex items-center justify-between">
+        <div className="mt-2.5 space-y-2.5 rounded-xl border border-[var(--accent)]/40 bg-[var(--bg-app)] p-3 text-xs">
+          <label className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2">
             <span className="font-bold text-[var(--text-primary)]">Incluir cardio neste dia</span>
             <input
               type="checkbox"
@@ -224,12 +224,12 @@ export function PlanDayCard({
                       : workout.cardio?.durationMinutes ?? 15,
                 })
               }
-              className="h-4 w-4 accent-[var(--accent)]"
+              className="h-5 w-5 accent-[var(--accent)]"
             />
-          </div>
+          </label>
 
           {workout.cardio?.enabled && (
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
               <label className="block">
                 <span className="text-[11px] font-bold text-[var(--text-muted)]">Modalidade</span>
                 <select
@@ -239,7 +239,7 @@ export function PlanDayCard({
                       modality: e.target.value as CardioPrescription['modality'],
                     })
                   }
-                  className="mt-0.5 min-h-[38px] w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-xs font-bold"
+                  className="mt-0.5 min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs font-bold"
                 >
                   {CARDIO_MODALITIES.map((mod) => (
                     <option key={mod} value={mod}>
@@ -258,7 +258,7 @@ export function PlanDayCard({
                       intensity: e.target.value as CardioPrescription['intensity'],
                     })
                   }
-                  className="mt-0.5 min-h-[38px] w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-xs font-bold"
+                  className="mt-0.5 min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs font-bold"
                 >
                   {CARDIO_INTENSITIES.map((intKey) => (
                     <option key={intKey} value={intKey}>
@@ -280,7 +280,7 @@ export function PlanDayCard({
                       durationMinutes: Math.max(5, Math.min(90, Number(e.target.value) || 15)),
                     })
                   }
-                  className="mt-0.5 min-h-[38px] w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-xs font-bold"
+                  className="mt-0.5 min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs font-bold"
                 />
               </label>
             </div>
@@ -464,17 +464,17 @@ export function PlanDayCard({
       {/* Ações do Dia (somente no plano ativo) */}
       {!isPreview && (
         <div className="mt-3.5 space-y-2 border-t border-[var(--border-subtle)]/60 pt-3">
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
             {onStartActiveWorkout && (
               <Button
                 variant="primary"
                 size="md"
                 haptic
                 onClick={() => onStartActiveWorkout(workout)}
-                className="flex-1 whitespace-nowrap"
+                className="sm:flex-1"
               >
-                <Play className="h-4 w-4 fill-current" />
-                Iniciar este treino
+                <Play className="h-4 w-4 shrink-0 fill-current" />
+                <span>Iniciar este treino</span>
               </Button>
             )}
             {onEditWorkout && (
@@ -482,15 +482,14 @@ export function PlanDayCard({
                 variant="outline"
                 size="md"
                 onClick={() => onEditWorkout(workout.id)}
-                className="whitespace-nowrap"
               >
-                <Edit3 className="h-4 w-4" />
-                Editar dia
+                <Edit3 className="h-4 w-4 shrink-0" />
+                <span>Editar dia</span>
               </Button>
             )}
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-2 gap-2">
             {onRegenerateDay && (
               <Button
                 variant="ghost"
@@ -499,10 +498,10 @@ export function PlanDayCard({
                   void triggerHapticTap();
                   onRegenerateDay(workoutIndex);
                 }}
-                className="flex-1 border border-[var(--border-subtle)] text-xs whitespace-nowrap"
+                className="border border-[var(--border-subtle)] px-2.5 text-xs"
               >
-                <RefreshCw className="h-3.5 w-3.5" />
-                Regenerar só este dia
+                <RefreshCw className="h-3.5 w-3.5 shrink-0" />
+                <span>Regenerar só este dia</span>
               </Button>
             )}
             {onCompleteDayToHistory && (
@@ -514,10 +513,10 @@ export function PlanDayCard({
                   void triggerHapticSuccess();
                   onCompleteDayToHistory(workout.id);
                 }}
-                className="flex-1 text-xs whitespace-nowrap"
+                className="px-2.5 text-xs"
               >
-                <CheckCircle2 className="h-3.5 w-3.5 text-[var(--accent)]" />
-                Concluir sessão
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
+                <span>Concluir sessão</span>
               </Button>
             )}
           </div>

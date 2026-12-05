@@ -62,7 +62,7 @@ O **DestravaFIT** foi projetado para eliminar a fricção de quem está começan
 ### 6. Experiência Responsiva Independente (Desktop & iPhone / iOS)
 - **Identificação automática de dispositivo (`useDeviceLayout`):** alterna dinamicamente entre **Modo Computador (`desktop`)** e **Modo iPhone/Mobile (`mobile`)** a partir da mesma base de código, reagindo em tempo real a redimensionamentos de janela, rotação retrato/paisagem e abertura do teclado virtual no iOS (`visualViewport`).
 - **Modo Computador (Notebooks e Monitores Desktop `>= 1024px`):** barra lateral persistente (`DesktopSidebar`) com navegação completa, tema e conta conectada; grades proporcionais multi-coluna no Catálogo (até 3 colunas), Grupos Musculares (4 colunas), Meus Treinos (até 3 colunas), Meu Plano e Perfil (2 colunas); e workspace em 2 colunas com palco fixo no detalhe do exercício (`ExerciseDetailPage`) e cronômetro lateral no Modo Treino (`ActiveWorkoutPage`).
-- **Modo iPhone / iOS (Safari, Telas Pequenas, Grandes, Retrato e Paisagem):** navegação inferior fixa (`BottomNav`) que se adapta à orientação horizontal compacta e se oculta automaticamente ao abrir o teclado virtual; respeito integral às áreas seguras verticais e horizontais (`env(safe-area-inset-*)` para Notch, Dynamic Island e Home Indicator); alvos de toque `>= 44px`; prevenção de zoom automático do Safari em campos de formulário (`16px` em dispositivos touch) e zero rolagem horizontal (`overflow-x: clip`).
+- **Modo iPhone / iOS (Safari, Telas Pequenas, Grandes, Retrato e Paisagem):** cabeçalho mobile compacto com **menu lateral deslizante (`MobileNavDrawer`)** exclusivo para iPhone/iOS (abre pelo botão de menu, fundo escurecido clicável, botão fechar, tecla `Escape`, fechamento automático ao navegar e destaque da aba ativa), combinado com navegação inferior fixa (`BottomNav`) que se adapta à orientação horizontal compacta e se oculta ao abrir o teclado virtual; respeito integral às áreas seguras (`env(safe-area-inset-*)` para Notch, Dynamic Island e Home Indicator); alvos de toque confortáveis (`>= 42–44px`), prevenção de zoom automático do Safari (`16px`), suporte nativo a HTTP `206 Partial Content` para vídeos MP4 no Safari iOS (`server/index.mjs`) e zero rolagem horizontal (`overflow-x: clip`).
 
 ---
 
@@ -221,6 +221,7 @@ DestravaFIT/
 │   │   │   ├── BottomSheet.tsx  # Folha inferior mobile-first no iPhone / diálogo central proporcional no Desktop
 │   │   │   ├── Button.tsx  # Botão padronizado >= 44x44px (Apple HIG) + haptics
 │   │   │   ├── DesktopSidebar.tsx  # Barra lateral persistente exclusiva da experiência Desktop (computadores e notebooks)
+│   │   │   ├── MobileNavDrawer.tsx  # Cabeçalho compacto e menu lateral deslizante (Drawer Navigation) exclusivo do iPhone/iOS
 │   │   │   ├── OfflineBanner.tsx  # Indicador discreto de modo offline na academia
 │   │   │   └── PwaInstallPrompt.tsx  # Prompt de instalação PWA para iOS Safari e Android Chrome
 │   │   ├── hooks/  # Hooks globais de detecção de dispositivo, viewport e orientação
@@ -240,7 +241,7 @@ DestravaFIT/
 │   │   ├── ExercisePlayer.test.tsx  # Testes do player anatômico (0.5x/1x/1.5x, Repetir, multi-ângulo, 90 mídias exclusivas)
 │   │   ├── exerciseSearch.test.ts  # Testes de busca popular, fuzzy, categorias e músculos específicos
 │   │   ├── planGenerator.test.ts  # Testes dos 90 exercícios, planos por foco, substitutos e backup
-│   │   ├── responsiveLayout.test.tsx  # Testes responsivos (Desktop grande, notebook, iPhone pequeno/grande, Safari/iOS e resize)
+│   │   ├── responsiveLayout.test.tsx  # Testes responsivos (Desktop grande, notebook, iPhone pequeno/grande, Mobile Drawer, Safari/iOS e resize)
 │   │   ├── setup.ts  # Setup Vitest + jsdom e mocks de mídia
 │   │   └── workoutStore.test.ts  # Testes de fichas, checklist, cache por usuário e cronômetro em background
 │   ├── main.tsx  # Entrada React + registro do Service Worker PWA

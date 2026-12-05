@@ -76,7 +76,7 @@ export function ForgotPasswordPage() {
                 </p>
                 <Link
                   to={`/redefinir-senha?token=${encodeURIComponent(devResetToken)}`}
-                  className="mt-2 inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 text-xs font-extrabold text-[var(--accent-contrast)]"
+                  className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[var(--accent)] px-3.5 text-xs font-extrabold text-[var(--accent-contrast)]"
                 >
                   <KeyRound className="h-3.5 w-3.5" />
                   <span>Redefinir senha agora</span>
@@ -137,7 +137,7 @@ export function ForgotPasswordPage() {
         <div className="pt-1 text-center">
           <Link
             to="/redefinir-senha"
-            className="text-xs font-bold text-[var(--text-muted)] underline-offset-4 hover:text-[var(--text-primary)] hover:underline"
+            className="inline-flex min-h-[44px] items-center px-2 text-xs font-bold text-[var(--text-muted)] underline-offset-4 hover:text-[var(--text-primary)] hover:underline"
           >
             Já tenho um código de recuperação
           </Link>

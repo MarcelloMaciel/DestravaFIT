@@ -58,7 +58,7 @@ export function FilterChips({
     selectedDifficulties.length;
 
   const chipClass = (active: boolean) =>
-    `df-chip inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold cursor-pointer ${
+    `df-chip inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold cursor-pointer ${
       active
         ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-contrast)] shadow-xs'
         : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
@@ -105,7 +105,7 @@ export function FilterChips({
               void triggerHapticTap();
               onToggleOnlyFavorites();
             }}
-            className={`df-chip inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3 text-xs font-semibold cursor-pointer ${
+            className={`df-chip inline-flex min-h-[42px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold cursor-pointer ${
               onlyFavorites
                 ? 'border-amber-500 bg-amber-500 text-slate-950'
                 : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
@@ -124,7 +124,7 @@ export function FilterChips({
               void triggerHapticTap();
               onToggleFiltersOpen();
             }}
-            className={`df-chip inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold cursor-pointer ${
+            className={`df-chip inline-flex min-h-[42px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold cursor-pointer ${
               filtersOpen || advancedCount > 0
                 ? 'border-[var(--accent)] bg-[var(--accent)]/12 text-[var(--accent)]'
                 : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'

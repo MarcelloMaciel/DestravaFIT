@@ -115,18 +115,30 @@ export function ExercisePlayer({ exercise, compact = false }: ExercisePlayerProp
       return;
     }
 
+    let mounted = true;
+
     if (isPlaying) {
       const playPromise = video.play();
       if (playPromise && typeof playPromise.catch === 'function') {
         playPromise
-          .then(() => setAutoplayBlocked(false))
+          .then(() => {
+            if (mounted) {
+              setAutoplayBlocked((prev) => (prev ? false : prev));
+            }
+          })
           .catch(() => {
             // Safari iOS em Modo Pouca Energia bloqueia autoplay silencioso
-            setAutoplayBlocked(true);
-            setIsPlaying(false);
+            if (mounted) {
+              setAutoplayBlocked(true);
+              setIsPlaying(false);
+            }
           });
       }
     }
+
+    return () => {
+      mounted = false;
+    };
   }, [exercise.id, exercise.mediaType, useInteractiveSvgStage, isUnverifiedUnavailable]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Aplica velocidade (0.5x / 1x / 1.5x) sempre que alternada
@@ -479,7 +491,7 @@ export function ExercisePlayer({ exercise, compact = false }: ExercisePlayerProp
         <div
           role="tablist"
           aria-label="Ângulos de visualização do exercício"
-          className="flex items-center gap-1.5 overflow-x-auto border-t border-[var(--border-subtle)] bg-[var(--bg-surface-muted)]/60 px-2.5 py-2"
+          className="no-scrollbar flex items-center gap-1.5 overflow-x-auto border-t border-[var(--border-subtle)] bg-[var(--bg-surface-muted)]/60 px-2.5 py-2"
         >
           {perspectives.map((persp) => {
             const meta = PERSPECTIVE_META[persp];
@@ -491,7 +503,7 @@ export function ExercisePlayer({ exercise, compact = false }: ExercisePlayerProp
                 role="tab"
                 aria-selected={selected}
                 onClick={() => setActivePerspective(persp)}
-                className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-colors cursor-pointer ${
+                className={`df-chip inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-bold cursor-pointer ${
                   selected
                     ? 'bg-[var(--accent)] text-[var(--accent-contrast)] shadow-xs'
                     : 'border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--accent)]'
@@ -511,7 +523,7 @@ export function ExercisePlayer({ exercise, compact = false }: ExercisePlayerProp
 
       {/* Controles de Reprodução: Pausar/Reproduzir + Repetir + Velocidade (0,5x / 1x / 1,5x) */}
       {showControls && (
-        <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">
+        <div className="flex flex-col gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5 sm:flex-row sm:items-center">
           <div className="flex flex-1 items-center gap-1.5">
             <Button
               variant="secondary"
@@ -541,7 +553,7 @@ export function ExercisePlayer({ exercise, compact = false }: ExercisePlayerProp
               onClick={handleReplay}
               aria-label="Repetir demonstração"
               title="Repetir do início"
-              className="shrink-0 px-3"
+              className="shrink-0 px-3.5"
             >
               <RotateCcw className="h-4 w-4 shrink-0" />
               {!compact && <span className="hidden sm:inline">Repetir</span>}
@@ -552,7 +564,7 @@ export function ExercisePlayer({ exercise, compact = false }: ExercisePlayerProp
             <div
               role="group"
               aria-label="Velocidade da demonstração"
-              className="flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] p-1"
+              className="grid grid-cols-3 gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] p-1 sm:flex sm:items-center"
             >
               {SPEED_OPTIONS.map((opt) => {
                 const active = speed === opt.value;
@@ -563,7 +575,7 @@ export function ExercisePlayer({ exercise, compact = false }: ExercisePlayerProp
                     aria-pressed={active}
                     aria-label={opt.ariaLabel}
                     onClick={() => handleSelectSpeed(opt.value)}
-                    className={`min-h-[36px] min-w-[44px] rounded-lg px-2 text-xs font-extrabold transition-colors cursor-pointer ${
+                    className={`df-chip min-h-[40px] min-w-[48px] rounded-lg px-2.5 text-xs font-extrabold cursor-pointer ${
                       active
                         ? 'bg-[var(--accent)] text-[var(--accent-contrast)] shadow-xs'
                         : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]'
@@ -619,7 +631,7 @@ export function ExercisePlayer({ exercise, compact = false }: ExercisePlayerProp
                 type="button"
                 aria-expanded={showCues}
                 onClick={() => setShowCues((prev) => !prev)}
-                className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs font-bold text-[var(--text-secondary)] transition-colors hover:border-[var(--accent)] hover:text-[var(--text-primary)] cursor-pointer"
+                className="df-chip inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-bold text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)] cursor-pointer"
               >
                 <Eye className="h-3.5 w-3.5 text-[var(--accent)]" />
                 <span>{showCues ? 'Ocultar guias' : 'Guias visuais'}</span>

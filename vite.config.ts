@@ -50,6 +50,14 @@ function destravafitBackendPlugin(): Plugin {
 }
 
 export default defineConfig({
+  server: {
+    host: '0.0.0.0',
+    port: 5173,
+  },
+  preview: {
+    host: '0.0.0.0',
+    port: 4173,
+  },
   plugins: [
     destravafitBackendPlugin(),
     react(),
@@ -72,7 +80,7 @@ export default defineConfig({
         start_url: '/',
         scope: '/',
         display: 'standalone',
-        orientation: 'portrait',
+        orientation: 'any',
         background_color: '#F8FAFC',
         theme_color: '#0F172A',
         categories: ['fitness', 'health', 'lifestyle'],

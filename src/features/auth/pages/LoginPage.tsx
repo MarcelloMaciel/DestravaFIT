@@ -146,7 +146,7 @@ export function LoginPage() {
         <div className="flex justify-end">
           <Link
             to="/recuperar-senha"
-            className="text-xs font-bold text-[var(--accent)] underline-offset-4 hover:underline"
+            className="inline-flex min-h-[44px] items-center px-1 text-xs font-bold text-[var(--accent)] underline-offset-4 hover:underline"
           >
             Esqueci minha senha
           </Link>

@@ -95,9 +95,9 @@ export function PwaInstallPrompt() {
             <button
               type="button"
               onClick={() => void handleAndroidInstall()}
-              className="mt-2 inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[var(--accent)] px-3.5 py-1.5 text-xs font-bold text-[var(--accent-contrast)] cursor-pointer"
+              className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--accent-contrast)] active:scale-[0.98] cursor-pointer"
             >
-              <Download className="h-3.5 w-3.5" />
+              <Download className="h-4 w-4" />
               Instalar aplicativo
             </button>
           </>
@@ -118,7 +118,7 @@ export function PwaInstallPrompt() {
         type="button"
         onClick={dismiss}
         aria-label="Dispensar dica de instalação"
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-surface-muted)] cursor-pointer"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--bg-surface-muted)] cursor-pointer"
       >
         <X className="h-4 w-4" />
       </button>

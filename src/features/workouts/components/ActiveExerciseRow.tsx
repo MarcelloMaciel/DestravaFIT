@@ -139,7 +139,7 @@ export function ActiveExerciseRow({
 
       {/* Séries individuais + Memória de carga (kg) */}
       <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)]/60 pt-2.5">
-        <div className="flex items-center gap-1.5" role="group" aria-label={`Séries de ${exercise.name}`}>
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={`Séries de ${exercise.name}`}>
           {Array.from({ length: displaySets }).map((_, sIdx) => {
             const done = sIdx < completedSets;
             return (
@@ -152,7 +152,7 @@ export function ActiveExerciseRow({
                   void triggerHapticTap();
                   onToggleSet(sIdx);
                 }}
-                className={`flex h-9 min-w-[36px] items-center justify-center rounded-lg border px-2 text-xs font-extrabold transition-colors cursor-pointer ${
+                className={`df-chip flex min-h-[42px] min-w-[42px] items-center justify-center rounded-xl border px-2 text-xs font-extrabold cursor-pointer ${
                   done
                     ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-contrast)]'
                     : 'border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] text-[var(--text-secondary)] hover:border-[var(--accent)]'
@@ -173,7 +173,7 @@ export function ActiveExerciseRow({
             onChange={(e) => onWeightChange(e.target.value)}
             placeholder="ex: 10 kg"
             aria-label={`Carga usada em ${exercise.name}`}
-            className="h-9 w-24 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] px-2 text-center text-xs font-bold text-[var(--text-primary)] placeholder:font-normal placeholder:text-[var(--text-muted)]"
+            className="min-h-[42px] w-24 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] px-2 text-center text-xs font-bold text-[var(--text-primary)] placeholder:font-normal placeholder:text-[var(--text-muted)]"
           />
         </label>
       </div>

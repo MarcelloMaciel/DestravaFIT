@@ -217,7 +217,7 @@ export function ProfilePage({ onOpenSafetyInfo }: ProfilePageProps) {
   const displayEmail = profile?.email || user?.email || '';
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-5 pt-4 pb-nav-safe safe-top safe-x lg:space-y-6 lg:pt-6">
+    <div className="mx-auto w-full max-w-5xl space-y-5 pt-4 pb-nav-safe safe-x lg:space-y-6 lg:pt-6">
       {/* Cabeçalho do Perfil */}
       <header className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-xs lg:p-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -370,7 +370,7 @@ export function ProfilePage({ onOpenSafetyInfo }: ProfilePageProps) {
                       type="button"
                       aria-pressed={selected}
                       onClick={() => togglePriorityMuscle(muscleId)}
-                      className={`min-h-[38px] rounded-full px-3 text-xs font-bold transition-colors cursor-pointer ${
+                      className={`min-h-[42px] rounded-full px-3 text-xs font-bold transition-colors cursor-pointer ${
                         selected
                           ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
                           : 'border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] text-[var(--text-secondary)] hover:border-[var(--accent)]'
@@ -420,7 +420,7 @@ export function ProfilePage({ onOpenSafetyInfo }: ProfilePageProps) {
                     type="button"
                     aria-pressed={theme === 'light'}
                     onClick={() => void handleChangeTheme('light')}
-                    className={`inline-flex min-h-[38px] items-center gap-1 rounded-lg px-2.5 text-xs font-bold cursor-pointer ${
+                    className={`inline-flex min-h-[42px] items-center gap-1 rounded-lg px-3 text-xs font-bold cursor-pointer ${
                       theme === 'light'
                         ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
                         : 'text-[var(--text-secondary)]'
@@ -433,7 +433,7 @@ export function ProfilePage({ onOpenSafetyInfo }: ProfilePageProps) {
                     type="button"
                     aria-pressed={theme === 'dark'}
                     onClick={() => void handleChangeTheme('dark')}
-                    className={`inline-flex min-h-[38px] items-center gap-1 rounded-lg px-2.5 text-xs font-bold cursor-pointer ${
+                    className={`inline-flex min-h-[42px] items-center gap-1 rounded-lg px-3 text-xs font-bold cursor-pointer ${
                       theme === 'dark'
                         ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
                         : 'text-[var(--text-secondary)]'

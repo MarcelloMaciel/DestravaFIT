@@ -51,6 +51,7 @@ export function ActiveWorkoutPage() {
     null,
   );
   const [keepAwake, setKeepAwake] = useState(false);
+  const [finishing, setFinishing] = useState(false);
 
   const workout = workoutId ? getWorkoutById(workoutId) : undefined;
 
@@ -126,6 +127,8 @@ export function ActiveWorkoutPage() {
   };
 
   const handleFinish = () => {
+    if (finishing) return;
+    setFinishing(true);
     void releaseScreenWakeLock();
     finishSession(totalCount);
     navigate('/treinos');
@@ -161,17 +164,18 @@ export function ActiveWorkoutPage() {
         variant="primary"
         size="md"
         haptic
+        disabled={finishing}
         onClick={handleFinish}
         className="mt-3 w-full"
       >
         <CheckCircle2 className="h-4 w-4" />
-        Finalizar e salvar no histórico
+        {finishing ? 'Salvando…' : 'Finalizar e salvar no histórico'}
       </Button>
     </div>
   ) : null;
 
   return (
-    <div className="mx-auto w-full max-w-6xl pt-2 pb-workout-safe safe-top safe-x lg:pt-6">
+    <div className="mx-auto w-full max-w-6xl pt-3 pb-workout-safe safe-x lg:pt-6">
       {/* Cabeçalho */}
       <header className="mb-4 space-y-3 lg:mb-6">
         <div className="flex items-center justify-between gap-2">
