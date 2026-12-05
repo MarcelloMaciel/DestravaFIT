@@ -1,4 +1,5 @@
-import { ArrowRightLeft, Check, Eye, Timer } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowRightLeft, Check, Eye, ImageOff, Timer } from 'lucide-react';
 import type { Exercise } from '@/domain/models/exercise';
 import type { WorkoutExerciseItem } from '@/domain/models/workout';
 import { triggerHapticSuccess, triggerHapticTap } from '@/shared/platform/nativeBridge';
@@ -36,6 +37,7 @@ export function ActiveExerciseRow({
   onStartRest,
 }: ActiveExerciseRowProps) {
   const displaySets = Math.min(item.sets, 6);
+  const [thumbError, setThumbError] = useState(false);
 
   return (
     <article
@@ -46,7 +48,7 @@ export function ActiveExerciseRow({
       }`}
     >
       <div className="flex items-center gap-3">
-        {/* Miniatura visual leve com toque para expandir */}
+        {/* Miniatura visual anatômica com toque para expandir */}
         <button
           type="button"
           onClick={() => {
@@ -54,14 +56,23 @@ export function ActiveExerciseRow({
             onExpandExecution();
           }}
           aria-label={`Ver demonstração de ${exercise.name}`}
-          className="relative aspect-[4/3] w-20 shrink-0 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-slate-200 dark:bg-slate-800 cursor-pointer"
+          className="relative aspect-[4/3] w-20 shrink-0 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[#EEF3F8] dark:bg-slate-800 cursor-pointer"
         >
-          <img
-            src={resolveMediaUrl(exercise.thumbnailUrl)}
-            alt={exercise.name}
-            loading="lazy"
-            className={`h-full w-full object-cover ${completed ? 'opacity-65' : ''}`}
-          />
+          {!thumbError && exercise.thumbnailUrl ? (
+            <img
+              src={resolveMediaUrl(exercise.thumbnailUrl)}
+              alt={exercise.name}
+              loading="lazy"
+              decoding="async"
+              onError={() => setThumbError(true)}
+              className={`h-full w-full object-contain ${completed ? 'opacity-65' : ''}`}
+            />
+          ) : (
+            <span className="flex h-full w-full flex-col items-center justify-center gap-0.5 text-[9px] font-semibold text-[var(--text-muted)]">
+              <ImageOff className="h-3.5 w-3.5" />
+              <span>Sem prévia</span>
+            </span>
+          )}
           <span className="absolute top-1 left-1 flex h-5 w-5 items-center justify-center rounded-md bg-slate-900/80 text-[10px] font-bold text-white">
             {index + 1}
           </span>

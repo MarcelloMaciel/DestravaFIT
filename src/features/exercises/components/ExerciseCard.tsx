@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight, Play, Star } from 'lucide-react';
+import { ChevronRight, ImageOff, Play, Star } from 'lucide-react';
 import {
   DIFFICULTY_META,
   EQUIPMENT_META,
@@ -17,6 +18,7 @@ interface ExerciseCardProps {
 export function ExerciseCard({ exercise }: ExerciseCardProps) {
   const isFavorite = useWorkoutStore((s) => s.favoriteExerciseIds.includes(exercise.id));
   const toggleFavorite = useWorkoutStore((s) => s.toggleFavoriteExercise);
+  const [thumbError, setThumbError] = useState(false);
 
   const categoryMeta = EXERCISE_CATEGORY_META[exercise.category];
   const equipmentMeta = EQUIPMENT_META[exercise.equipment];
@@ -29,16 +31,24 @@ export function ExerciseCard({ exercise }: ExerciseCardProps) {
         to={`/exercicio/${exercise.slug}`}
         className="flex min-w-0 flex-1 items-center gap-3.5 p-2.5 pr-1 active:scale-[0.99]"
       >
-        {/* Miniatura ilustrativa leve com lazy loading */}
-        <div className="relative aspect-[4/3] w-24 shrink-0 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-slate-200 dark:bg-slate-800">
-          <img
-            src={resolveMediaUrl(exercise.thumbnailUrl)}
-            alt={`Ilustração de ${exercise.name}`}
-            loading="lazy"
-            decoding="async"
-            className="h-full w-full object-cover"
-          />
-          {exercise.mediaType !== 'image' && (
+        {/* Miniatura ilustrativa anatômica HD com enquadramento completo e lazy loading */}
+        <div className="relative aspect-[4/3] w-24 shrink-0 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[#EEF3F8] dark:bg-slate-800">
+          {!thumbError && exercise.thumbnailUrl ? (
+            <img
+              src={resolveMediaUrl(exercise.thumbnailUrl)}
+              alt={`Ilustração anatômica de ${exercise.name}`}
+              loading="lazy"
+              decoding="async"
+              onError={() => setThumbError(true)}
+              className="h-full w-full object-contain"
+            />
+          ) : (
+            <div className="flex h-full w-full flex-col items-center justify-center gap-1 p-1 text-center text-[10px] font-semibold text-[var(--text-muted)]">
+              <ImageOff className="h-4 w-4" />
+              <span>Sem prévia</span>
+            </div>
+          )}
+          {!thumbError && exercise.mediaType !== 'image' && (
             <span
               aria-hidden="true"
               className="absolute right-1.5 bottom-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-slate-900/80 text-white shadow-xs"

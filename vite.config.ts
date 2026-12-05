@@ -62,14 +62,14 @@ export default defineConfig({
             urlPattern: ({ url }) => url.pathname.startsWith('/media/videos/'),
             handler: 'CacheFirst',
             options: {
-              cacheName: 'exercise-videos-v1',
+              cacheName: 'exercise-videos-v2',
               rangeRequests: true,
               cacheableResponse: {
                 statuses: [200],
               },
               expiration: {
-                maxEntries: 80,
-                maxAgeSeconds: 60 * 60 * 24 * 30, // 30 dias (cobre todos os 60 exercícios + margem)
+                maxEntries: 150,
+                maxAgeSeconds: 60 * 60 * 24 * 30, // 30 dias (cobre todos os 90+ exercícios HD)
               },
             },
           },
@@ -77,12 +77,12 @@ export default defineConfig({
             urlPattern: ({ url }) => url.pathname.startsWith('/media/thumbs/'),
             handler: 'CacheFirst',
             options: {
-              cacheName: 'exercise-thumbs-v1',
+              cacheName: 'exercise-thumbs-v2',
               cacheableResponse: {
                 statuses: [0, 200],
               },
               expiration: {
-                maxEntries: 120,
+                maxEntries: 150,
                 maxAgeSeconds: 60 * 60 * 24 * 60,
               },
             },
@@ -127,6 +127,12 @@ export default defineConfig({
           }
           if (id.includes('node_modules/lucide-react')) {
             return 'icons';
+          }
+          if (
+            id.includes(`${path.sep}src${path.sep}features${path.sep}exercises${path.sep}visuals${path.sep}`) ||
+            id.includes('/src/features/exercises/visuals/')
+          ) {
+            return 'visuals';
           }
           if (id.includes(`${path.sep}src${path.sep}data${path.sep}`) || id.includes('/src/data/')) {
             return 'catalog';

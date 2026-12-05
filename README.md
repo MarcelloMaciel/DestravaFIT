@@ -28,9 +28,11 @@ O **DestravaFIT** foi projetado para eliminar a fricção de quem está começan
 - **Busca tolerante a nomes populares e erros de digitação** (*"puxada frente"*, *"serrote"*, *"peck deck"*, *"hip thrust"*, *"agachamnto"*), combinada com filtros de **Categoria Muscular**, **Músculo Específico**, **Equipamento**, **Nível de Dificuldade** (`Iniciante`, `Intermediário`, `Avançado`) e **Favoritos**.
 - **Aviso educativo discreto** no primeiro acesso informando que o aplicativo não substitui profissional de Educação Física ou médico.
 
-### 2. Player Visual iOS-First & Ficha Completa do Exercício (`ExerciseDetailPage`)
-- **Demonstração acima da dobra (*above the fold*):** `<video autoplay loop muted playsinline>` (com `defaultMuted`, atributo `muted` e `webkit-playsinline` para Safari iOS 13–18 e `WKWebView`), controles de **Play/Pause** e **Câmera Lenta (`0.5x`)**.
-- **Resiliência no iOS:** fallback automático quando o **Modo Pouca Energia** do iPhone bloqueia autoplay, respeito a `prefers-reduced-motion`, pausa/retomada automática via `IntersectionObserver` e suporte aos 3 formatos no modelo `Exercise` (`'video' | 'gif' | 'image'`) + `fallbackPrompt` para pipelines futuros de IA.
+### 2. Demonstrações Anatômicas HD, Player iOS-First & Ficha Completa (`ExerciseDetailPage`)
+- **Motor Anatômico e Biomecânico Padronizado (90 exercícios exclusivos):** todos os **90 exercícios** (originais, extras, novos e do *Meu Plano*) contam com animações próprias em alta definição (`720×540` @ `24fps`, `4,0s`, H.264 `yuv420p` + miniaturas WebP), com proporções humanas realistas, articulações e ventres musculares esculpidos, equipamentos de academia fiéis e cinemática inversa analítica (zero deformação corporal).
+- **Demonstração Completa em 5 Fases:** ciclo contínuo e fluido exibindo *1. Posição inicial* → *2. Fase concêntrica* → *3. Ponto de contração* → *4. Fase excêntrica* → *5. Repetição contínua* (inclusive em exercícios isométricos como pranchas, com entrada postural e retorno controlado).
+- **Identificação Anatômica em Duas Cores + Multi-Perspectiva:** destaque cromático distinto diretamente sobre a anatomia e na legenda (**Carmim `#E11D48`** para músculo principal; **Âmbar `#F59E0B`** para auxiliares/secundários), com alternância interativa entre **Vista Lateral / Vista Frontal / Vista Posterior** e o mapa frente e costas **Região Muscular** em contração sincronizada.
+- **Interface de Visualização (`ExercisePlayer`):** controles de **Pausar/Reproduzir**, **Repetir**, seletor de velocidade (**`0,5x`**, **`1x`** e **`1,5x`**), indicador vivo da fase do movimento, painel opcional de **Guias Visuais** (direção, amplitude, mãos/pés, alinhamento articular/coluna e erro comum), resiliência iOS (*Low Power Mode*, `prefers-reduced-motion`, `IntersectionObserver`) e sinalização explícita caso um exercício futuro não possua demonstração específica verificada.
 - **Ficha técnica e guia escaneável:** Função e Objetivo do exercício, Séries e Repetições recomendadas, Categoria (`PUSH`/`PULL`/`LEGS`/`CORE`), Músculos principal e secundários, 1. Posição Inicial, 2. Movimento (passos numerados), 3. Erros Comuns e 4. Dica de Respiração.
 - **Aparelho ocupado? Substitutos Inteligentes:** recomenda alternativas equivalentes do mesmo grupo muscular e padrão biomecânico.
 
@@ -98,14 +100,12 @@ DestravaFIT/
 │   └── .gitignore
 ├── public/  # Ativos públicos servidos estaticamente
 │   ├── icons/ (4 arquivo(s): ícones PWA / Apple Touch Icon)
-│   └── media/  # Mídias visuais leves dos exercícios
+│   └── media/  # Mídias visuais anatômicas HD (720×540) dos 90 exercícios
 │       ├── thumbs/ (90 arquivo(s): thumbnails estáticas WebP)
 │       └── videos/ (90 arquivo(s): vídeos MP4 H.264 em loop)
 ├── scripts/  # Scripts de mídia, SQL, documentação e rotina Git
-│   ├── extra-40-scenes.mjs  # Cenas biomecânicas dos 40 exercícios extras (21–60)
-│   ├── generate-media.mjs  # Gerador automático dos 90 MP4 H.264, 90 WebP e ícones PWA
+│   ├── generate-media.mjs  # Gerador automático dos 90 MP4 H.264 HD (720×540), 90 WebP e ícones PWA via motor anatômico
 │   ├── generate-sql-migration.mjs  # Gerador da migration SQL a partir do catálogo TypeScript
-│   ├── new-30-scenes.mjs  # Cenas biomecânicas dos 30 novos exercícios (61–90)
 │   ├── optimize-media.ps1  # Pipeline FFmpeg para otimizar vídeos novos para 4G/iOS
 │   ├── rotina-salvar-git.ps1  # Rotina de validação, atualização do README, commit e push
 │   ├── setup-local.mjs  # Diagnóstico e preparação automática do ambiente local (.env, FFmpeg, mídias e typecheck)
@@ -116,7 +116,7 @@ DestravaFIT/
 │   │   │   ├── themeContext.ts  # Contexto e hook useTheme()
 │   │   │   └── ThemeProvider.tsx  # Provedor tema Claro/Escuro + <meta theme-color> dinâmico
 │   │   └── App.tsx  # Roteamento, ErrorBoundary, OfflineBanner e aviso 1º acesso
-│   ├── data/  # Catálogo embutido (60 exercícios) e fichas prontas
+│   ├── data/  # Catálogo embutido (90 exercícios) e fichas prontas
 │   │   ├── existingExerciseEnrichment.ts  # Enriquecimento dos 60 exercícios preservados (categoria, função e prescrição)
 │   │   ├── seedExercises.ts  # Catálogo principal (20 base + 40 extras + 30 novos = 90 exercícios)
 │   │   ├── seedExercisesExtra.ts  # Definição dos 40 exercícios adicionais preservados (21–60)
@@ -130,11 +130,11 @@ DestravaFIT/
 │   │       ├── exerciseRepo.ts  # Repositório híbrido (Local-First + Supabase opcional)
 │   │       └── workoutRepo.ts  # Persistência local e sincronização opcional de fichas
 │   ├── features/  # Módulos funcionais por domínio
-│   │   ├── exercises/  # Busca, filtros, cards, player iOS e substitutos
+│   │   ├── exercises/  # Busca, filtros, cards, player anatômico iOS e substitutos
 │   │   │   ├── components/
 │   │   │   │   ├── ExecutionGuide.tsx  # Guia escaneável com função/objetivo, séries/reps e passos
-│   │   │   │   ├── ExerciseCard.tsx  # Card leve com thumbnail, categoria, dificuldade e séries/reps
-│   │   │   │   ├── ExercisePlayer.tsx  # Player iOS-first (playsinline, 0.5x, Low Power Mode, IntersectionObserver)
+│   │   │   │   ├── ExerciseCard.tsx  # Card leve com thumbnail anatômica, categoria, dificuldade e séries/reps
+│   │   │   │   ├── ExercisePlayer.tsx  # Player anatômico iOS-first (0.5x/1x/1.5x, Repetir, multi-ângulo, 5 fases, mapa muscular e fallback)
 │   │   │   │   ├── FilterChips.tsx  # Filtros por Categoria Muscular, Músculo Específico, Equipamento e Nível
 │   │   │   │   ├── MuscleGroupsSection.tsx  # Seção Grupos Musculares (4 cards PUSH/PULL/LEGS/CORE + funções musculares)
 │   │   │   │   └── SearchBar.tsx  # Busca instantânea mobile (16px anti-zoom iOS)
@@ -143,8 +143,17 @@ DestravaFIT/
 │   │   │   ├── pages/
 │   │   │   │   ├── ExerciseDetailPage.tsx  # Página de execução do exercício + substitutos inteligentes
 │   │   │   │   └── HomePage.tsx  # Tela Inicial com Grupos Musculares, Busca e Filtros
-│   │   │   └── utils/
-│   │   │       └── substitutes.ts  # Algoritmo de sugestão de substitutos (aparelho ocupado)
+│   │   │   ├── utils/
+│   │   │   │   └── substitutes.ts  # Algoritmo de sugestão de substitutos (aparelho ocupado)
+│   │   │   └── visuals/  # Motor anatômico IK 2D e cenas multi-perspectiva dos 90 exercícios
+│   │   │       ├── anatomicalEngine.ts  # Motor anatômico e biomecânico IK 2D (5 fases, destaque principal/secundário, mapa corporal)
+│   │   │       ├── exerciseVisualRegistry.ts  # Registro unificado das 90 demonstrações verificadas, perspectivas e rótulos musculares
+│   │   │       ├── sceneKit.ts  # Construtores de poses biomecânicas IK e equipamentos de academia padronizados
+│   │   │       ├── scenesCore.ts  # Cenas anatômicas multi-perspectiva dos 14 exercícios de Core e Lombar
+│   │   │       ├── scenesLegs.ts  # Cenas anatômicas multi-perspectiva dos 23 exercícios de Membros Inferiores (LEGS)
+│   │   │       ├── scenesPull.ts  # Cenas anatômicas multi-perspectiva dos 26 exercícios de Puxar (PULL)
+│   │   │       ├── scenesPush.ts  # Cenas anatômicas multi-perspectiva dos 27 exercícios de Empurrar (PUSH)
+│   │   │       └── types.ts  # Contratos TypeScript das cenas anatômicas e guias visuais complementares
 │   │   ├── onboarding/  # Aviso educativo inicial de segurança
 │   │   │   ├── SafetyDisclaimerModal.tsx  # Modal educativo discreto no primeiro acesso
 │   │   │   └── safetyStorage.ts  # Persistência da confirmação do aviso de segurança
@@ -182,7 +191,7 @@ DestravaFIT/
 │   │   └── index.css  # Tokens Tailwind CSS v4, alto contraste, tema escuro e safe-areas
 │   ├── test/  # Suíte de testes automatizados (Vitest)
 │   │   ├── appFlow.test.tsx  # Testes ponta a ponta dos fluxos principais, grupos musculares e wizard
-│   │   ├── ExercisePlayer.test.tsx  # Testes do player iOS (0.5x, Low Power Mode, gif/image)
+│   │   ├── ExercisePlayer.test.tsx  # Testes do player anatômico (0.5x/1x/1.5x, Repetir, multi-ângulo, 90 mídias exclusivas)
 │   │   ├── exerciseSearch.test.ts  # Testes de busca popular, fuzzy, categorias e músculos específicos
 │   │   ├── planGenerator.test.ts  # Testes dos 90 exercícios, planos por foco, substitutos e backup
 │   │   ├── setup.ts  # Setup Vitest + jsdom e mocks de mídia
