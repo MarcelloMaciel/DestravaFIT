@@ -2,10 +2,29 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 let cachedClient: SupabaseClient | null | undefined;
 
+/**
+ * Normaliza a URL do projeto Supabase removendo subpaths acidentais (ex.: /rest/v1, /auth/v1)
+ * ou convertendo URLs do painel (https://supabase.com/dashboard/project/<ref>) para a origem da API.
+ */
+export function normalizeSupabaseUrl(rawUrl: string | undefined): string {
+  const trimmed = (rawUrl ?? '').trim().replace(/^["']|["']$/g, '');
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed);
+    const dashboardMatch = parsed.pathname.match(/^\/dashboard\/project\/([a-z0-9]+)/i);
+    if (parsed.hostname.endsWith('supabase.com') && dashboardMatch) {
+      return `https://${dashboardMatch[1]}.supabase.co`;
+    }
+    return parsed.origin;
+  } catch {
+    return trimmed.replace(/\/+$/, '');
+  }
+}
+
 export function isSupabaseConfigured(): boolean {
-  return Boolean(
-    import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY,
-  );
+  const url = normalizeSupabaseUrl(import.meta.env.VITE_SUPABASE_URL as string | undefined);
+  const key = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim();
+  return Boolean(url && key);
 }
 
 /**
@@ -15,8 +34,8 @@ export function isSupabaseConfigured(): boolean {
 export function getSupabaseClient(): SupabaseClient | null {
   if (cachedClient !== undefined) return cachedClient;
 
-  const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-  const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+  const url = normalizeSupabaseUrl(import.meta.env.VITE_SUPABASE_URL as string | undefined);
+  const key = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim();
 
   if (!url || !key) {
     cachedClient = null;

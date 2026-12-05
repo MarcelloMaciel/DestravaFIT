@@ -155,17 +155,7 @@ export default defineConfig({
           },
           {
             urlPattern: ({ url }) => url.hostname.includes('supabase.co'),
-            handler: 'StaleWhileRevalidate',
-            options: {
-              cacheName: 'supabase-api-v1',
-              cacheableResponse: {
-                statuses: [0, 200],
-              },
-              expiration: {
-                maxEntries: 50,
-                maxAgeSeconds: 60 * 60 * 24 * 7,
-              },
-            },
+            handler: 'NetworkOnly',
           },
         ],
       },
