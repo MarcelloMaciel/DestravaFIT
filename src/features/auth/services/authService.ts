@@ -252,10 +252,13 @@ export async function registerAccount(input: {
     const client = getSupabaseClient();
     if (!client) throw new Error('Cliente Supabase não inicializado.');
 
+    const emailRedirectTo =
+      typeof window !== 'undefined' ? `${window.location.origin}/login` : undefined;
     const { data, error } = await client.auth.signUp({
       email: input.email.trim().toLowerCase(),
       password: input.password,
       options: {
+        emailRedirectTo,
         data: {
           full_name: input.fullName.trim(),
           terms_accepted_at: new Date().toISOString(),
@@ -511,10 +514,9 @@ export async function fetchUserAccountSnapshot(user: AuthUser): Promise<UserAcco
       await Promise.all([
         fetchSupabaseProfile(user.id, user),
         client
-          .from('workouts')
+          .from('user_workouts')
           .select('*')
           .eq('user_id', user.id)
-          .eq('is_template', false)
           .order('updated_at', { ascending: false }),
         client.from('user_plans').select('plan_data').eq('user_id', user.id).maybeSingle(),
         client
@@ -625,9 +627,20 @@ export async function persistProfilePatch(
     if (patch.priorityMuscles !== undefined)
       updatePayload.priority_muscles = patch.priorityMuscles;
 
-    await client.from('user_profiles').update(updatePayload).eq('user_id', userId);
+    const { error: updateErr } = await client
+      .from('user_profiles')
+      .update(updatePayload)
+      .eq('user_id', userId);
+    if (updateErr) {
+      throw new Error(translateSupabaseError(updateErr.message));
+    }
     if (patch.fullName) {
-      await client.auth.updateUser({ data: { full_name: patch.fullName.trim() } });
+      const { error: authErr } = await client.auth.updateUser({
+        data: { full_name: patch.fullName.trim() },
+      });
+      if (authErr) {
+        throw new Error(translateSupabaseError(authErr.message));
+      }
     }
     return fetchSupabaseProfile(userId);
   }
@@ -648,7 +661,7 @@ export async function persistPlan(
   if (getActiveBackendMode() === 'supabase') {
     const client = getSupabaseClient();
     if (!client) return null;
-    await client.from('user_plans').upsert({
+    const { error: planErr } = await client.from('user_plans').upsert({
       user_id: userId,
       plan_id: plan.id,
       plan_name: plan.title,
@@ -659,10 +672,13 @@ export async function persistPlan(
       split_label: plan.summary,
       plan_data: plan,
     });
+    if (planErr) {
+      throw new Error(translateSupabaseError(planErr.message));
+    }
 
     if (changeType !== 'progress_only') {
       const entrySummary = summary || `${plan.title} (${plan.profile.daysPerWeek}x/semana)`;
-      const { data } = await client
+      const { data, error: histErr } = await client
         .from('user_plan_history')
         .insert({
           user_id: userId,
@@ -678,6 +694,9 @@ export async function persistPlan(
         })
         .select('id, plan_id, change_type, summary, created_at')
         .single();
+      if (histErr) {
+        throw new Error(translateSupabaseError(histErr.message));
+      }
 
       if (changeType === 'created') {
         await persistProfilePatch(userId, {
@@ -711,7 +730,8 @@ export async function persistClearPlan(userId: string): Promise<void> {
   if (getActiveBackendMode() === 'supabase') {
     const client = getSupabaseClient();
     if (!client) return;
-    await client.from('user_plans').delete().eq('user_id', userId);
+    const { error } = await client.from('user_plans').delete().eq('user_id', userId);
+    if (error) throw new Error(translateSupabaseError(error.message));
     return;
   }
   await apiRequest('/api/me/plan', { method: 'DELETE' });
@@ -722,16 +742,19 @@ export async function persistWorkout(userId: string, workout: Workout): Promise<
   if (getActiveBackendMode() === 'supabase') {
     const client = getSupabaseClient();
     if (!client) return;
-    await client.from('workouts').upsert({
-      id: workout.id,
-      user_id: userId,
-      is_template: false,
-      name: workout.name,
-      description: workout.description,
-      target_level: workout.targetLevel,
-      from_plan_id: workout.fromPlanId ?? null,
-      workout_payload: workout,
-    });
+    const { error } = await client.from('user_workouts').upsert(
+      {
+        id: workout.id,
+        user_id: userId,
+        name: workout.name,
+        description: workout.description,
+        target_level: workout.targetLevel,
+        from_plan_id: workout.fromPlanId ?? null,
+        workout_payload: workout,
+      },
+      { onConflict: 'user_id,id' },
+    );
+    if (error) throw new Error(translateSupabaseError(error.message));
     return;
   }
   await apiRequest(`/api/me/workouts/${encodeURIComponent(workout.id)}`, {
@@ -745,13 +768,13 @@ export async function persistAllWorkouts(userId: string, workouts: Workout[]): P
   if (getActiveBackendMode() === 'supabase') {
     const client = getSupabaseClient();
     if (!client) return;
-    await client.from('workouts').delete().eq('user_id', userId).eq('is_template', false);
+    const { error: delErr } = await client.from('user_workouts').delete().eq('user_id', userId);
+    if (delErr) throw new Error(translateSupabaseError(delErr.message));
     if (customOnly.length > 0) {
-      await client.from('workouts').insert(
+      const { error: insErr } = await client.from('user_workouts').insert(
         customOnly.map((w) => ({
           id: w.id,
           user_id: userId,
-          is_template: false,
           name: w.name,
           description: w.description,
           target_level: w.targetLevel,
@@ -759,6 +782,7 @@ export async function persistAllWorkouts(userId: string, workouts: Workout[]): P
           workout_payload: w,
         })),
       );
+      if (insErr) throw new Error(translateSupabaseError(insErr.message));
     }
     return;
   }
@@ -772,7 +796,12 @@ export async function persistDeleteWorkout(userId: string, workoutId: string): P
   if (getActiveBackendMode() === 'supabase') {
     const client = getSupabaseClient();
     if (!client) return;
-    await client.from('workouts').delete().eq('id', workoutId).eq('user_id', userId);
+    const { error } = await client
+      .from('user_workouts')
+      .delete()
+      .eq('id', workoutId)
+      .eq('user_id', userId);
+    if (error) throw new Error(translateSupabaseError(error.message));
     return;
   }
   await apiRequest(`/api/me/workouts/${encodeURIComponent(workoutId)}`, { method: 'DELETE' });
@@ -800,7 +829,7 @@ export async function persistWorkoutHistoryRecord(
   if (getActiveBackendMode() === 'supabase') {
     const client = getSupabaseClient();
     if (!client) return;
-    await client.from('workout_history').upsert({
+    const { error } = await client.from('workout_history').upsert({
       id: record.id,
       user_id: userId,
       workout_id: record.workoutId,
@@ -811,6 +840,7 @@ export async function persistWorkoutHistoryRecord(
       total_count: record.totalCount,
       exercises_performed: record.exercisesPerformed ?? [],
     });
+    if (error) throw new Error(translateSupabaseError(error.message));
     return;
   }
   await apiRequest('/api/me/history', {
@@ -828,15 +858,17 @@ export async function persistFavoriteExercise(
     const client = getSupabaseClient();
     if (!client) return;
     if (isFavorite) {
-      await client
+      const { error } = await client
         .from('user_favorites')
         .upsert({ user_id: userId, exercise_id: exerciseId });
+      if (error) throw new Error(translateSupabaseError(error.message));
     } else {
-      await client
+      const { error } = await client
         .from('user_favorites')
         .delete()
         .eq('user_id', userId)
         .eq('exercise_id', exerciseId);
+      if (error) throw new Error(translateSupabaseError(error.message));
     }
     return;
   }
@@ -854,17 +886,19 @@ export async function persistExerciseWeight(
     const client = getSupabaseClient();
     if (!client) return;
     if (!weightLabel.trim()) {
-      await client
+      const { error } = await client
         .from('user_exercise_weights')
         .delete()
         .eq('user_id', userId)
         .eq('exercise_id', exerciseId);
+      if (error) throw new Error(translateSupabaseError(error.message));
     } else {
-      await client.from('user_exercise_weights').upsert({
+      const { error } = await client.from('user_exercise_weights').upsert({
         user_id: userId,
         exercise_id: exerciseId,
         weight_label: weightLabel.trim().slice(0, 24),
       });
+      if (error) throw new Error(translateSupabaseError(error.message));
     }
     return;
   }

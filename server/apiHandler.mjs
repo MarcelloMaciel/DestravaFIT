@@ -209,9 +209,13 @@ export function createDestravaApi(options = {}) {
       return;
     }
 
-    // CORS opcional quando frontend estiver em origem distinta (ex: Capacitor/WebView)
+    // CORS controlado: quando CORS_ALLOWED_ORIGINS está definida em produção, só libera origens autorizadas
     const origin = req.headers.origin;
-    if (origin) {
+    const allowedOriginsRaw = (process.env.CORS_ALLOWED_ORIGINS || '').trim();
+    const allowedOrigins = allowedOriginsRaw
+      ? allowedOriginsRaw.split(',').map((s) => s.trim()).filter(Boolean)
+      : null;
+    if (origin && (!allowedOrigins || allowedOrigins.includes(origin))) {
       res.setHeader('Access-Control-Allow-Origin', origin);
       res.setHeader('Vary', 'Origin');
       res.setHeader('Access-Control-Allow-Credentials', 'true');

@@ -13,7 +13,7 @@ O **DestravaFIT** foi projetado para eliminar a fricção de quem está começan
 | :--- | :--- |
 | **Exercícios no catálogo** | **90 exercícios** (4 categorias PUSH/PULL/LEGS/CORE, 18 músculos e 4 equipamentos) |
 | **Mídias otimizadas em loop** | **90 vídeos MP4 H.264** + **90 thumbnails WebP** |
-| **Migrations SQL (Supabase)** | **5 arquivos** em `supabase/migrations/` |
+| **Migrations SQL (Supabase)** | **6 arquivos** em `supabase/migrations/` |
 | **Suítes de teste (Vitest)** | **8 suítes automatizadas** em `src/test/` |
 | **Plataformas suportadas** | Web Mobile-First + PWA (iOS/Android) + App iOS nativo (Capacitor 7) |
 <!-- AUTO-METRICS:END -->
@@ -96,6 +96,7 @@ DestravaFIT/
 ├── .github/  # Configurações GitHub
 │   └── workflows/  # Rotinas de CI e build iOS (GitHub Actions)
 │       ├── ci-destravafit.yml  # Rotina CI semanal e por push/PR (typecheck, lint, test, docs:check, build)
+│       ├── deploy-firebase.yml  # Deploy automático em produção no Firebase Hosting com build conectado ao Supabase
 │       └── ios-capacitor-build.yml  # Workflow macOS para compilar projeto Capacitor no Xcode
 ├── docs/  # Documentação técnica e guias de publicação
 │   ├── ARQUITETURA_E_MIDIA.md  # Detalhes da arquitetura, CDN, FFmpeg e APIs fitness
@@ -132,7 +133,7 @@ DestravaFIT/
 │   ├── apiHandler.d.mts  # Declarações TypeScript do middleware da API de autenticação
 │   ├── apiHandler.mjs  # Rotas REST `/api/auth/*` e `/api/me/*` com validação Zod, rotação de sessão e proteção IDOR
 │   ├── database.mjs  # Banco SQLite persistente (`node:sqlite`) com isolamento estrito por `user_id` e histórico
-│   ├── index.mjs  # Servidor HTTP standalone (`npm run server`) para API persistente e SPA
+│   ├── index.mjs  # Servidor HTTP standalone (`npm run server`) para API persistente, HTTP 206 MP4 e SPA
 │   └── security.mjs  # Hash criptográfico `scrypt`, tokens HMAC-SHA256, cookies HttpOnly e validação de senha forte
 ├── src/  # Código-fonte TypeScript/React da aplicação
 │   ├── app/  # Shell da aplicação, rotas e provedores globais
@@ -247,17 +248,20 @@ DestravaFIT/
 │   ├── main.tsx  # Entrada React + registro do Service Worker PWA
 │   └── vite-env.d.ts  # Tipagens globais Vite/PWA e import.meta.env
 ├── supabase/  # Infraestrutura de banco PostgreSQL/Supabase com RLS
-│   └── migrations/  # Migrations SQL com tabelas, busca trigram e políticas RLS
-│       ├── 001_initial_schema.sql  # Schema PostgreSQL/Supabase (tabelas, índices fuzzy, RLS)
-│       ├── 002_seed_exercises.sql  # Seed SQL inicial (5 exercícios + ficha Adaptação Full Body)
-│       ├── 003_expand_40_exercises.sql  # Expansão SQL (+40 exercícios, total 60)
-│       ├── 004_categories_and_30_exercises.sql  # Categorias PUSH/PULL/LEGS/CORE, músculos específicos e +30 exercícios (total 90)
-│       └── 005_user_accounts_and_rls.sql  # Contas individuais, perfis, planos, históricos, favoritos, cargas e RLS forçada (`auth.uid()`)
+│   ├── migrations/  # Migrations SQL com tabelas, busca trigram e políticas RLS
+│   │   ├── 001_initial_schema.sql  # Schema PostgreSQL/Supabase (tabelas, índices fuzzy, RLS)
+│   │   ├── 002_seed_exercises.sql  # Seed SQL inicial (5 exercícios + ficha Adaptação Full Body)
+│   │   ├── 003_expand_40_exercises.sql  # Expansão SQL (+40 exercícios, total 60)
+│   │   ├── 004_categories_and_30_exercises.sql  # Categorias PUSH/PULL/LEGS/CORE, músculos específicos e +30 exercícios (total 90)
+│   │   ├── 005_user_accounts_and_rls.sql  # Contas individuais, perfis, planos, históricos, favoritos, cargas e RLS forçada (`auth.uid()`)
+│   │   └── 006_user_workouts_production_fix.sql  # Tabela `user_workouts` com IDs textuais `(user_id, id)` e RLS forçada para produção
+│   └── PRODUCTION_INSTALL.sql  # Script SQL único e idempotente para configurar todas as tabelas e RLS no Supabase Cloud
 ├── .env.example  # Modelo de variáveis de ambiente (Supabase Auth/RLS, API própria e segredo do servidor)
 ├── .gitignore  # Arquivos e pastas ignorados no controle de versão (inclui data/ e .env)
 ├── AGENTS.md  # Regras permanentes do projeto para manter o README atualizado
 ├── capacitor.config.ts  # Configuração Capacitor (appId br.com.destravafit.app, webDir: dist)
 ├── eslint.config.js  # Regras ESLint (TypeScript + React Hooks)
+├── firebase.json  # Configuração Firebase Hosting (plano Spark gratuito, SPA rewrites, headers HTTPS e cache PWA/MP4)
 ├── index.html  # HTML base com meta tags Safari/iOS PWA e safe-area
 ├── package-lock.json  # Trava determinística de versões npm
 ├── package.json  # Dependências e scripts npm do DestravaFIT (inclui `npm run server`)
@@ -323,9 +327,16 @@ npm.cmd run git:salvar
 
 ---
 
+## Hospedagem em Produção (Firebase Hosting + Supabase)
+
+- **Frontend + PWA + Mídias (`7,2 MB`):** preparado para **Firebase Hosting (Plano Spark — \$0 sem cartão)** via [firebase.json](firebase.json) (rewrites SPA `** -> /index.html`, HTTPS automático, cabeçalhos de segurança e cache otimizado para assets/MP4/Service Worker) e deploy contínuo via [.github/workflows/deploy-firebase.yml](.github/workflows/deploy-firebase.yml).
+- **Autenticação, Banco PostgreSQL e Sincronização Multi-Dispositivo:** **Supabase Free Tier** com RLS forçada (`supabase/migrations/001`–`006`), ativado pelos segredos `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` no GitHub Actions.
+
+---
+
 ## Documentação Complementar
 
 - **Arquitetura, Otimização de Mídia e APIs Fitness:** [docs/ARQUITETURA_E_MIDIA.md](docs/ARQUITETURA_E_MIDIA.md)
 - **Guia PWA no iPhone + Empacotamento Capacitor / Xcode / App Store:** [docs/GUIA_IOS_CAPACITOR_XCODE.md](docs/GUIA_IOS_CAPACITOR_XCODE.md)
 - **Otimizador FFmpeg para novos vídeos reais:** [scripts/optimize-media.ps1](scripts/optimize-media.ps1)
-- **Migrations Supabase (PostgreSQL + RLS):** `supabase/migrations/001_initial_schema.sql`, `002_seed_exercises.sql`, `003_expand_40_exercises.sql` e `004_categories_and_30_exercises.sql`
+- **Migrations Supabase (PostgreSQL + RLS):** `supabase/migrations/001_initial_schema.sql` até `006_user_workouts_production_fix.sql`

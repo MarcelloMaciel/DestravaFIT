@@ -57,6 +57,11 @@ const server = http.createServer((req, res) => {
     const contentType = MIME_TYPES[ext] || 'application/octet-stream';
     const rangeHeader = req.headers.range;
 
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+
     // Suporte obrigatório a HTTP 206 Partial Content (Safari/iOS exige Range Requests para reproduzir vídeos MP4)
     if (rangeHeader && /^bytes=\d*-\d*$/i.test(rangeHeader.trim())) {
       const [rawStart, rawEnd] = rangeHeader.replace(/^bytes=/i, '').split('-');
