@@ -1,12 +1,64 @@
-# DestravaFIT — Facilitador Visual de Treinos para Iniciantes
+<div align="center">
 
-Aplicativo web **Mobile-First**, instalável como **PWA no iPhone/Android** e preparado para empacotamento nativo na App Store iOS via **Capacitor (Ionic)** a partir de uma base única em React + TypeScript.
+# 💪 DestravaFIT
 
-O **DestravaFIT** foi projetado para eliminar a fricção de quem está começando na academia: mostra imediatamente a execução correta em vídeo curto e instruções escaneáveis em 5 segundos, permite operar com uma só mão, roda leve em 4G/5G e funciona **100% offline-first** mesmo sem internet ou conta cadastrada.
+**Facilitador visual de treinos para iniciantes: vídeo curto, instruções escaneáveis e plano de treino com contas isoladas por usuário.**
+
+[![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Vite](https://img.shields.io/badge/Vite-6-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vite.dev/)
+[![Tailwind](https://img.shields.io/badge/Tailwind-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![Supabase](https://img.shields.io/badge/Supabase-Auth%20%2B%20RLS-3ECF8E?style=flat-square&logo=supabase&logoColor=white)](https://supabase.com/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
+[![Firebase Hosting](https://img.shields.io/badge/Firebase-Hosting-FFCA28?style=flat-square&logo=firebase&logoColor=black)](https://destravafit-ffa9a.web.app)
+
+🌐 **Produção:** https://destravafit-ffa9a.web.app
+
+</div>
 
 ---
 
-## Visão Geral Atual (Sincronizada Automaticamente)
+## 📋 Índice
+
+- [Sobre o Projeto](#-sobre-o-projeto)
+- [Funcionalidades](#-funcionalidades)
+- [Visão Geral Atual](#-visão-geral-atual)
+- [Tecnologias](#-tecnologias)
+- [Arquitetura e Pastas](#-arquitetura-e-pastas)
+- [Pré-requisitos](#-pré-requisitos)
+- [Instalação e Execução](#-instalação-e-execução)
+- [Variáveis de Ambiente](#-variáveis-de-ambiente)
+- [Scripts Disponíveis](#-scripts-disponíveis)
+- [Banco de Dados e Autenticação](#-banco-de-dados-e-autenticação)
+- [Segurança](#-segurança)
+- [Hospedagem](#-hospedagem)
+- [Compatibilidade Desktop e iOS](#-compatibilidade-desktop-e-ios)
+- [Testes](#-testes)
+- [Manutenção deste README](#-manutenção-deste-readme)
+- [Autor e Licença](#-autor-e-licença)
+
+---
+
+## 💡 Sobre o Projeto
+
+O **DestravaFIT** elimina a fricção de quem está começando na academia: mostra a execução correta de cada exercício em vídeo curto em loop, com instruções fáceis de ler, e permite montar e acompanhar treinos. É uma aplicação **React + TypeScript** responsiva (desktop e iPhone), instalável como **PWA** e preparada para empacotamento iOS via **Capacitor**.
+
+---
+
+## ✨ Funcionalidades
+
+| Área | Descrição |
+|------|-----------|
+| **Catálogo de exercícios** | 90 exercícios com vídeo MP4 e miniatura WebP |
+| **Filtros e busca** | Grupo muscular, categoria, equipamento, nível, busca por nome, filtros combináveis, contador e botão de limpar |
+| **Treinos** | Geração e gerenciamento de planos de treino por usuário |
+| **Contas** | Cadastro, login e dados isolados por usuário |
+| **PWA** | Instalável, com cache offline do app shell e streaming de vídeo (`206 Partial Content`) |
+| **Mobile iOS** | Bottom navigation, menu lateral (drawer), áreas seguras e alvos de toque confortáveis |
+
+---
+
+## 📊 Visão Geral Atual
 
 <!-- AUTO-METRICS:START -->
 | Métrica do Projeto | Valor Atual |
@@ -20,72 +72,23 @@ O **DestravaFIT** foi projetado para eliminar a fricção de quem está começan
 
 ---
 
-## Principais Funcionalidades
+## 🛠️ Tecnologias
 
-### 1. Aba "Exercícios" Reorganizada, Filtros Combináveis & Navegação Fluida (`HomePage`)
-- **Interface limpa e agrupamento expansível (`ExerciseGroupSection`):** organização dos **90 exercícios** sem duplicação por **Categoria** (*Empurrar*, *Puxar*, *Pernas*, *Core*) ou por **Grupo muscular** (*Peito*, *Costas*, *Ombros*, *Bíceps*, *Tríceps*, *Quadríceps*, *Posterior de coxa*, *Glúteos*, *Panturrilhas*, *Abdômen*), com controles para expandir e recolher grupos com transições suaves (`prefers-reduced-motion` respeitado).
-- **Cards limpos e padronizados (`ExerciseCard`):** exibem exclusivamente as informações essenciais (**nome do exercício**, **grupo muscular principal**, **equipamento** e **nível de dificuldade**) com miniatura anatômica, destaque visual do exercício selecionado e efeito hover discreto no Desktop.
-- **Sistema de filtros combináveis (`FilterChips` + `useExerciseSearch`):** pesquisa instantânea por nome/apelido combinada com filtros de **Categoria** (4), **Grupo muscular** (10), **Equipamento** (*Halteres*, *Barra*, *Máquinas*, *Cabos*, *Peso corporal*, *Outros*), **Nível** (*Iniciante*, *Intermediário*, *Avançado*) e **Favoritos**, com contador de resultados, chips de filtros ativos e botão para limpar tudo.
-- **Preservação integral de estado e rolagem (`useExerciseCatalogStore`):** ao abrir uma demonstração e voltar (ou navegar para outra aba e retornar), a tela restaura exatamente a posição vertical da rolagem, os filtros selecionados, o termo pesquisado, os grupos expandidos/recolhidos e o destaque do exercício aberto.
-- **Aviso educativo discreto** no primeiro acesso informando que o aplicativo não substitui profissional de Educação Física ou médico.
-
-### 2. Demonstrações Anatômicas HD, Player iOS-First & Ficha Completa (`ExerciseDetailPage`)
-- **Motor Anatômico e Biomecânico Padronizado (90 exercícios exclusivos):** todos os **90 exercícios** (originais, extras, novos e do *Meu Plano*) contam com animações próprias em alta definição (`720×540` @ `24fps`, `4,0s`, H.264 `yuv420p` + miniaturas WebP), com proporções humanas realistas, articulações e ventres musculares esculpidos, equipamentos de academia fiéis e cinemática inversa analítica (zero deformação corporal).
-- **Demonstração Completa em 5 Fases:** ciclo contínuo e fluido exibindo *1. Posição inicial* → *2. Fase concêntrica* → *3. Ponto de contração* → *4. Fase excêntrica* → *5. Repetição contínua* (inclusive em exercícios isométricos como pranchas, com entrada postural e retorno controlado).
-- **Identificação Anatômica em Duas Cores + Multi-Perspectiva:** destaque cromático distinto diretamente sobre a anatomia e na legenda (**Carmim `#E11D48`** para músculo principal; **Âmbar `#F59E0B`** para auxiliares/secundários), com alternância interativa entre **Vista Lateral / Vista Frontal / Vista Posterior** e o mapa frente e costas **Região Muscular** em contração sincronizada.
-- **Interface de Visualização (`ExercisePlayer`):** controles de **Pausar/Reproduzir**, **Repetir**, seletor de velocidade (**`0,5x`**, **`1x`** e **`1,5x`**), indicador vivo da fase do movimento, painel opcional de **Guias Visuais** (direção, amplitude, mãos/pés, alinhamento articular/coluna e erro comum), resiliência iOS (*Low Power Mode*, `prefers-reduced-motion`, `IntersectionObserver`) e sinalização explícita caso um exercício futuro não possua demonstração específica verificada.
-- **Ficha técnica e guia escaneável:** Função e Objetivo do exercício, Séries e Repetições recomendadas, Categoria (`PUSH`/`PULL`/`LEGS`/`CORE`), Músculos principal e secundários, 1. Posição Inicial, 2. Movimento (passos numerados), 3. Erros Comuns e 4. Dica de Respiração.
-- **Aparelho ocupado? Substitutos Inteligentes:** recomenda alternativas equivalentes do mesmo grupo muscular e padrão biomecânico.
-
-### 3. Meu Plano Inteligente & Divisão Semanal (`/plano`)
-- **Questionário em 4 passos rápidos** que gera automaticamente divisão semanal inteligente de **2 a 5 dias** (`Treino A` a `E`), calibrando séries, repetições, descanso, volume e cardio conforme:
-  - **Objetivo:** *Hipertrofia*, *Emagrecimento*, *Ganho de Força*, *Condicionamento Físico*, *Manutenção*, além de focos especializados (*Começar do Zero & Adaptação*, *Foco Glúteos & Pernas*, *Superiores & Postura*);
-  - **Divisão automática por dias:** `2x` (*Full Body Dia 1/Dia 2 sem repetição*), `3x` (*Superiores, Inferiores e Misto + Core*), `4x` (*Peito/Tríceps, Costas/Bíceps, Pernas e Ombros/Core*) e `5x` (*Peito/Tríceps, Costas/Bíceps, Pernas, Ombros/Trapézio e Complementar*);
-  - **Nível** e **tempo disponível por sessão** (`30`, `45`, `60`, `75` ou `90 min`);
-  - **Preferência de exercícios:** *Ambos (Máquinas e Pesos Livres)*, *Preferência por Máquinas*, *Pesos Livres (Halteres e Barras)*, *Halteres + Peso Corporal* ou *Apenas Peso Corporal*;
-  - **Sistema Inteligente de Cardio:** prescrição automática ou personalizada por objetivo, tempo, recuperação de pernas e joelhos (modalidades: esteira, bicicleta, elíptico, escada, caminhada e corrida);
-  - **Prioridades musculares** (seleção múltipla de músculos-alvo) e **proteção articular** (*Sem restrições*, *Proteger joelhos*, *Proteger lombar* ou *Proteger ombros*).
-- **Organização semanal interativa (`PlanDayCard`):** cards expansíveis por dia da semana com divisão de tempo (musculação, cardio e total), edição direta dos exercícios do dia, substituição por alternativa compatível, regeneração de um único dia sem alterar os demais, reorganização dos dias na semana com alerta de recuperação muscular, marcação de séries/repetições realizadas e registro no **Histórico de Treinos Concluídos**.
-
-### 4. Montador de Fichas, Modo Treino e Cronômetro Resiliente (`/treinos` e `/treino/:workoutId/ativo`)
-- **3 treinos prontos para iniciantes** (*Adaptação Full Body*, *Treino A — Superiores*, *Treino B — Inferiores*) + **Montador personalizado** com multi-seleção e reordenação ergonômica (↑/↓).
-- **Modo Treino ativo:** rastreador individual de séries (`S1 · S2 · S3`), memória automática de carga (`kg`), troca temporária em 1 toque quando o aparelho estiver ocupado (`"Substituído hoje"`), expansão completa do vídeo/guia em Bottom Sheet, histórico de consistência com registro detalhado de exercícios/séries/reps/cargas, **Screen Wake Lock** e **Backup/Restauração em JSON**.
-- **Cronômetro de descanso resiliente:** cálculo por timestamp absoluto (`endsAt - Date.now()`), imune ao bloqueio de tela do celular, com presets `45s / 60s / 90s`, ajustes `-15s / +15s`, alerta sonoro leve (Web Audio API, sincronizado com a conta) e feedback háptico (`@capacitor/haptics`).
-
-### 5. Autenticação Real, Múltiplas Contas Independentes e Isolamento de Dados (`/login`, `/cadastro`, `/perfil`)
-- **Fluxo completo de autenticação:** telas dedicadas de **Login** (`/login`), **Cadastro** (`/cadastro` com senha forte, medidor de força, confirmação, aceite dos Termos/Privacidade e bloqueio de e-mail duplicado), **Recuperação de senha** (`/recuperar-senha` e `/redefinir-senha`) e **Perfil & Configurações** (`/perfil` com edição de nome/objetivo/nível/músculos prioritários, alteração de senha, histórico de alterações do plano, atividades recentes e logout).
-- **Dois backends reais com persistência em banco de dados:**
-  1. **Supabase Auth + PostgreSQL com RLS forçada (`supabase/migrations/005_user_accounts_and_rls.sql`):** ativado automaticamente ao preencher `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`, com políticas `auth.uid() = user_id` em todas as tabelas particulares (`user_profiles`, `user_plans`, `user_plan_history`, `workouts`, `workout_exercises`, `workout_sessions`, `workout_history`, `user_favorites`, `user_exercise_weights`, `user_activity_log`).
-  2. **Backend próprio Node.js + SQLite (`server/`):** ativo automaticamente via middleware em `npm run dev` / `npm run preview` ou standalone em `npm run server`, com banco persistente em `data/destravafit.db`, senhas protegidas com `scrypt` + salt aleatório (`timingSafeEqual`), sessões revogáveis no banco com rotação de refresh token e validação estrita de propriedade por `user_id` (`403 Forbidden` em tentativas cruzadas entre contas).
-- **Isolamento e migração segura:** rotas privadas protegidas com redirecionamento automático para `/login`, limpeza integral de memória no logout, biblioteca global de 90 exercícios preservada e **migração explícita e sem duplicações** (`LegacyMigrationBanner`) para eventuais dados locais anteriores sem proprietário.
-
-### 6. Experiência Responsiva Independente (Desktop & iPhone / iOS)
-- **Identificação automática de dispositivo (`useDeviceLayout`):** alterna dinamicamente entre **Modo Computador (`desktop`)** e **Modo iPhone/Mobile (`mobile`)** a partir da mesma base de código, reagindo em tempo real a redimensionamentos de janela, rotação retrato/paisagem e abertura do teclado virtual no iOS (`visualViewport`).
-- **Modo Computador (Notebooks e Monitores Desktop `>= 1024px`):** barra lateral persistente (`DesktopSidebar`) com navegação completa, tema e conta conectada; grades proporcionais multi-coluna no Catálogo (até 3 colunas), Grupos Musculares (4 colunas), Meus Treinos (até 3 colunas), Meu Plano e Perfil (2 colunas); e workspace em 2 colunas com palco fixo no detalhe do exercício (`ExerciseDetailPage`) e cronômetro lateral no Modo Treino (`ActiveWorkoutPage`).
-- **Modo iPhone / iOS (Safari, Telas Pequenas, Grandes, Retrato e Paisagem):** cabeçalho mobile compacto com **menu lateral deslizante (`MobileNavDrawer`)** exclusivo para iPhone/iOS (abre pelo botão de menu, fundo escurecido clicável, botão fechar, tecla `Escape`, fechamento automático ao navegar e destaque da aba ativa), combinado com navegação inferior fixa (`BottomNav`) que se adapta à orientação horizontal compacta e se oculta ao abrir o teclado virtual; respeito integral às áreas seguras (`env(safe-area-inset-*)` para Notch, Dynamic Island e Home Indicator); alvos de toque confortáveis (`>= 42–44px`), prevenção de zoom automático do Safari (`16px`), suporte nativo a HTTP `206 Partial Content` para vídeos MP4 no Safari iOS (`server/index.mjs`) e zero rolagem horizontal (`overflow-x: clip`).
+| Camada | Tecnologias |
+|--------|-------------|
+| **Frontend** | React 19, TypeScript, Vite 6, Tailwind CSS v4, React Router v7, Zustand, Zod, Lucide React |
+| **PWA** | `vite-plugin-pwa`, Workbox (`workbox-range-requests`, `workbox-window`) |
+| **Mobile nativo** | Capacitor 7 (`@capacitor/ios`, `haptics`, `status-bar`, `splash-screen`) — `appId: br.com.destravafit.app` |
+| **Backend cloud** | Supabase (Auth + PostgreSQL com RLS) via `@supabase/supabase-js` |
+| **Backend local** | Node.js (≥ 22.5, `node:sqlite`) + SQLite em `server/` |
+| **Testes** | Vitest, Testing Library, jsdom |
+| **Hospedagem / CI** | Firebase Hosting (Spark), GitHub Actions |
 
 ---
 
-## Rotas da Aplicação
+## 🗂️ Arquitetura e Pastas
 
-| Rota | Acesso | Tela | Descrição |
-| :--- | :--- | :--- | :--- |
-| `/login` | Pública | `LoginPage` | Autenticação por e-mail/senha, visualização de senha e recuperação |
-| `/cadastro` | Pública | `RegisterPage` | Criação de conta com senha forte e aceite de Termos/Privacidade |
-| `/recuperar-senha` | Pública | `ForgotPasswordPage` | Solicitação de link/token seguro de recuperação de senha |
-| `/redefinir-senha` | Pública | `ResetPasswordPage` | Definição de nova senha forte e revogação de sessões antigas |
-| `/` | Privada | `HomePage` | Busca instantânea, Grupos Musculares, favoritos da conta e atalhos |
-| `/exercicio/:slug` | Privada | `ExerciseDetailPage` | Player anatômico HD (`0.5x/1x/1.5x`, multi-ângulo), Guia 5s e Substitutos |
-| `/plano` | Privada | `PersonalizedPlanPage` | Wizard de 4 passos + agenda semanal + plano salvo na conta |
-| `/treinos` | Privada | `MyWorkoutsPage` | Minhas fichas, treinos prontos, histórico da conta e Backup JSON |
-| `/treino/:workoutId/ativo` | Privada | `ActiveWorkoutPage` | Checklist ativo, séries, cargas da conta, troca rápida e cronômetro |
-| `/perfil` | Privada | `ProfilePage` | Dados do perfil, edição, tema/som individuais, histórico de alterações e sair |
-
----
-
-## Estrutura Completa do Projeto
-
-> A árvore abaixo é mantida sincronizada automaticamente pelo script `scripts/update-readme-structure.mjs` (`npm run docs:sync`) sempre que arquivos são adicionados, removidos ou atualizados pela rotina do projeto.
+Principais diretórios: `src/` (aplicação React), `server/` (API Node + SQLite local), `supabase/` (migrations e `PRODUCTION_INSTALL.sql`), `public/` (mídias e ícones PWA), `scripts/`, `docs/`, `ios/` e `.github/workflows/`. A árvore completa é gerada automaticamente:
 
 <!-- AUTO-STRUCTURE:START -->
 ```text
@@ -266,6 +269,7 @@ DestravaFIT/
 ├── eslint.config.js  # Regras ESLint (TypeScript + React Hooks)
 ├── firebase.json  # Configuração Firebase Hosting (plano Spark gratuito, SPA rewrites, headers HTTPS e cache PWA/MP4)
 ├── index.html  # HTML base com meta tags Safari/iOS PWA e safe-area
+├── LICENSE
 ├── package-lock.json  # Trava determinística de versões npm
 ├── package.json  # Dependências e scripts npm do DestravaFIT (inclui `npm run server`)
 ├── README.md  # Documentação viva e arquitetura completa do projeto
@@ -279,67 +283,109 @@ DestravaFIT/
 
 ---
 
-## Stack Técnica e Arquitetura
+## ✅ Pré-requisitos
 
-- **Frontend:** React 19 + Vite 6 + TypeScript (`strict`) + Tailwind CSS v4 + React Router v7 + Lucide Icons.
-- **Estado & Offline-First:** Zustand + `localStorage` + validação `Zod` (funciona sem internet e sem cadastro).
-- **PWA:** `vite-plugin-pwa` (Workbox com `RangeRequestsPlugin` para HTTP `206 Partial Content` em vídeos MP4 no Safari iOS, precache de app shell + thumbnails e prompts para iOS Safari e Android `beforeinstallprompt`).
-- **Mobile Nativo iOS:** Capacitor 7 (`br.com.destravafit.app`) com `@capacitor/haptics`, `@capacitor/status-bar` e `@capacitor/splash-screen`.
-- **Backend Opcional:** Supabase (PostgreSQL + `unaccent` + `pg_trgm` + Row-Level Security), ativado preenchendo `.env` a partir de `.env.example`.
+- **Node.js ≥ 22.5** (necessário para o backend local com `node:sqlite`) e npm.
+- Opcional: projeto **Supabase** (modo cloud), **FFmpeg** (regerar mídias), **Xcode** (build iOS).
 
 ---
 
-## Comandos Principais
+## 🚀 Instalação e Execução
 
-```powershell
-# 1. Instalar dependências e validar/preparar ambiente local (.env, FFmpeg e mídias)
-npm.cmd install
-npm.cmd run setup
-
-# 2. Rodar em desenvolvimento (acessível pelo celular na mesma rede Wi-Fi)
-npm.cmd run dev
-
-# 3. Validar qualidade completa (TypeScript, ESLint, Testes e sincronia do README)
-npm.cmd run typecheck
-npm.cmd run lint
-npm.cmd test
-npm.cmd run docs:check
-
-# 4. Atualizar automaticamente métricas e árvore de arquivos neste README.md
-npm.cmd run docs:sync
-
-# 5. Gerar/regerar mídias MP4 H.264, thumbnails WebP e ícones PWA
-npm.cmd run media:generate
-
-# 6. Build de produção PWA e sincronização com Capacitor iOS
-npm.cmd run build
-npm.cmd run preview
-npm.cmd run build:ios
-
-# 7. Rotina completa de salvamento no GitHub (valida, atualiza README, build:ios, commita e dá push)
-npm.cmd run git:salvar
+```bash
+git clone https://github.com/MarcelloMaciel/DestravaFIT.git
+cd DestravaFIT
+npm install
+npm run setup     # prepara .env, verifica FFmpeg e mídias
+npm run dev       # desenvolvimento (porta padrão do Vite)
 ```
 
----
-
-## Política de Atualização Contínua deste README
-
-1. **Automação local (`npm run git:salvar`):** o script [rotina-salvar-git.ps1](scripts/rotina-salvar-git.ps1) executa automaticamente `npm run docs:sync` antes de todo `git commit` e `git push`, mantendo métricas e mapa de arquivos atualizados.
-2. **Verificação no GitHub Actions (`npm run docs:check`):** o workflow [ci-destravafit.yml](.github/workflows/ci-destravafit.yml) falha o CI se houver arquivos novos/removidos sem sincronização deste `README.md`.
-3. **Regra do Assistente (`AGENTS.md` e `.agents/rules/`):** qualquer nova tela, rota, exercício, script ou alteração arquitetural deve atualizar as seções descritivas deste documento e executar `npm run docs:sync`.
+Build de produção: `npm run build` e `npm run preview`. Guias: [docs/ARQUITETURA_E_MIDIA.md](docs/ARQUITETURA_E_MIDIA.md) e [docs/GUIA_IOS_CAPACITOR_XCODE.md](docs/GUIA_IOS_CAPACITOR_XCODE.md).
 
 ---
 
-## Hospedagem em Produção (Firebase Hosting + Supabase)
+## 🔑 Variáveis de Ambiente
 
-- **Frontend + PWA + Mídias (`7,2 MB`):** preparado para **Firebase Hosting (Plano Spark — \$0 sem cartão)** via [firebase.json](firebase.json) (rewrites SPA `** -> /index.html`, HTTPS automático, cabeçalhos de segurança e cache otimizado para assets/MP4/Service Worker) e deploy contínuo via [.github/workflows/deploy-firebase.yml](.github/workflows/deploy-firebase.yml).
-- **Autenticação, Banco PostgreSQL e Sincronização Multi-Dispositivo:** **Supabase Free Tier** com RLS forçada (`supabase/migrations/001`–`006`), ativado pelos segredos `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` no GitHub Actions.
+Copie `.env.example` para `.env`. Nunca versione valores reais.
+
+| Variável | Descrição |
+|----------|-----------|
+| `VITE_SUPABASE_URL` | URL do projeto Supabase (modo cloud) |
+| `VITE_SUPABASE_ANON_KEY` | Chave pública `anon` do Supabase |
+| `VITE_API_BASE_URL` | URL da API própria, se o frontend for hospedado separado (opcional) |
+| `VITE_MEDIA_CDN_URL` | CDN de mídia (opcional; vazio usa `/media`) |
+| `AUTH_SESSION_SECRET` | Segredo do servidor Node (≥ 32 caracteres, **sem** prefixo `VITE_`) |
+| `CORS_ALLOWED_ORIGINS` | Origens HTTPS permitidas no CORS do servidor Node (separadas por vírgula) |
+
+Com as chaves Supabase vazias, o app usa o backend Node + SQLite local.
 
 ---
 
-## Documentação Complementar
+## 📜 Scripts Disponíveis
 
-- **Arquitetura, Otimização de Mídia e APIs Fitness:** [docs/ARQUITETURA_E_MIDIA.md](docs/ARQUITETURA_E_MIDIA.md)
-- **Guia PWA no iPhone + Empacotamento Capacitor / Xcode / App Store:** [docs/GUIA_IOS_CAPACITOR_XCODE.md](docs/GUIA_IOS_CAPACITOR_XCODE.md)
-- **Otimizador FFmpeg para novos vídeos reais:** [scripts/optimize-media.ps1](scripts/optimize-media.ps1)
-- **Migrations Supabase (PostgreSQL + RLS):** `supabase/migrations/001_initial_schema.sql` até `006_user_workouts_production_fix.sql`
+| Script | Função |
+|--------|--------|
+| `npm run setup` | Prepara ambiente local |
+| `npm run dev` | Servidor de desenvolvimento |
+| `npm run server` | Backend Node + SQLite |
+| `npm run build` / `preview` | Build e preview de produção |
+| `npm run typecheck` / `lint` | TypeScript e ESLint |
+| `npm test` / `test:watch` | Testes Vitest |
+| `npm run media:generate` | Gera vídeos, miniaturas e ícones |
+| `npm run docs:sync` / `docs:check` | Atualiza / verifica métricas e árvore do README |
+| `npm run cap:sync` / `build:ios` | Sincroniza Capacitor / build iOS |
+| `npm run git:salvar` | Rotina PowerShell de validação, commit e push |
+
+---
+
+## 🗄️ Banco de Dados e Autenticação
+
+- **Cloud (produção):** Supabase Auth + PostgreSQL. Migrations em `supabase/migrations/` (001–007); instalação em um passo via `supabase/PRODUCTION_INSTALL.sql`.
+- **Local:** Node.js + SQLite (`server/`), senhas com `scrypt` e sessões assinadas (HMAC-SHA256) em cookie HttpOnly.
+
+---
+
+## 🔒 Segurança
+
+- **RLS forçada** no PostgreSQL (`auth.uid() = user_id`) e `REVOKE ALL` para `anon`: cada usuário acessa apenas seus dados.
+- **Cabeçalhos HTTP** com `Content-Security-Policy` estrita (`firebase.json` e `server/index.mjs`).
+- **Servidor Node:** rate limiting (`429` + `Retry-After`), CORS restrito, proteção CSRF por Origin, validação com Zod, proteção contra prototype pollution e mass assignment, limite de 2 MB na importação de backup.
+- Chaves privadas nunca usam prefixo `VITE_`. `npm audit` sem vulnerabilidades na última auditoria.
+- Testes em `src/test/securityAudit.test.ts` e `authAndIsolation.test.ts`.
+
+---
+
+## ☁️ Hospedagem
+
+- **Frontend + PWA + mídias:** Firebase Hosting (plano Spark) — https://destravafit-ffa9a.web.app — configurado em [firebase.json](firebase.json), com deploy automático via [.github/workflows/deploy-firebase.yml](.github/workflows/deploy-firebase.yml).
+- **Auth e banco:** Supabase, configurado pelos segredos `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` no GitHub Actions.
+
+---
+
+## 📱 Compatibilidade Desktop e iOS
+
+- **Desktop:** layout com barra lateral e grid de cards.
+- **iPhone/iOS (Safari):** bottom navigation, drawer, `safe-area-inset`, retrato e paisagem, campos sem zoom indevido, vídeos com `206 Partial Content`, instalável na Tela de Início (PWA) ou como app nativo via Capacitor.
+
+---
+
+## 🧪 Testes
+
+```bash
+npm run typecheck && npm run lint && npm test && npm run docs:check
+```
+
+Suítes Vitest em `src/test/`: fluxo do app, autenticação e isolamento, catálogo, player, busca, gerador de plano, layout responsivo, auditoria de segurança e store de treinos. O CI roda em [.github/workflows/ci-destravafit.yml](.github/workflows/ci-destravafit.yml).
+
+---
+
+## 🔄 Manutenção deste README
+
+As seções `AUTO-METRICS` e `AUTO-STRUCTURE` são geradas por `scripts/update-readme-structure.mjs` (`npm run docs:sync`) e verificadas no CI (`npm run docs:check`). Não edite o conteúdo entre os marcadores.
+
+---
+
+## 👤 Autor e Licença
+
+- **Autor:** Marcello ([@MarcelloMaciel](https://github.com/MarcelloMaciel)), conforme histórico do repositório.
+- **Licença:** [MIT](LICENSE).
