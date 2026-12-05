@@ -21,7 +21,7 @@ export function LegacyMigrationBanner() {
 
   if (feedback) {
     return (
-      <div className="mx-auto max-w-xl px-4 pt-3">
+      <div className="mx-auto w-full max-w-6xl pt-3 safe-x">
         <div
           role="status"
           className="flex items-center justify-between gap-2 rounded-2xl border border-emerald-500/35 bg-emerald-500/12 px-3.5 py-2.5 text-xs font-semibold text-emerald-900 dark:text-emerald-200"
@@ -63,7 +63,7 @@ export function LegacyMigrationBanner() {
   };
 
   return (
-    <div className="mx-auto max-w-xl px-4 pt-3">
+    <div className="mx-auto w-full max-w-6xl pt-3 safe-x">
       <section
         aria-label="Migração de dados locais anteriores"
         className="rounded-2xl border border-sky-500/35 bg-sky-500/10 p-3.5 shadow-xs"

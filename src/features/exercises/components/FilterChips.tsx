@@ -47,16 +47,16 @@ export function FilterChips({
     : [...SPECIFIC_MUSCLES];
 
   return (
-    <div className="space-y-2.5">
+    <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">
       {/* 1. Filtro por Categoria Muscular (PUSH, PULL, LEGS, CORE) */}
-      <div>
+      <div className="min-w-0">
         <p className="mb-1.5 text-[11px] font-bold tracking-wide uppercase text-[var(--text-muted)]">
           Categoria Muscular
         </p>
         <div
           role="group"
           aria-label="Filtrar por categoria muscular"
-          className="no-scrollbar flex gap-1.5 overflow-x-auto pr-4 pb-0.5 sm:flex-wrap"
+          className="no-scrollbar flex gap-1.5 overflow-x-auto pr-4 pb-0.5 sm:flex-wrap sm:pr-0"
         >
           <button
             type="button"

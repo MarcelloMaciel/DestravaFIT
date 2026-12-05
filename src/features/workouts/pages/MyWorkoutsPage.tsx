@@ -96,11 +96,11 @@ export function MyWorkoutsPage() {
   const lastSession = workoutHistory[0];
 
   return (
-    <div className="mx-auto max-w-xl px-4 pt-4 pb-nav-safe safe-top">
+    <div className="mx-auto w-full max-w-6xl pt-4 pb-nav-safe safe-top safe-x lg:pt-6">
       {/* Cabeçalho */}
-      <header className="mb-4 flex items-center justify-between gap-2">
+      <header className="mb-5 flex items-center justify-between gap-3 lg:mb-6">
         <div className="min-w-0">
-          <h1 className="text-2xl font-extrabold tracking-tight text-[var(--text-primary)]">
+          <h1 className="fluid-page-title font-extrabold tracking-tight text-[var(--text-primary)]">
             Meus Treinos
           </h1>
           <p className="text-sm text-[var(--text-muted)]">
@@ -121,10 +121,14 @@ export function MyWorkoutsPage() {
       </header>
 
       {/* Card rápido: Plano Personalizado + Consistência */}
-      <section className="mb-5 space-y-2.5">
+      <section
+        className={`mb-6 grid grid-cols-1 gap-2.5 lg:gap-3.5 ${
+          workoutHistory.length > 0 && lastSession ? 'md:grid-cols-2' : ''
+        }`}
+      >
         <Link
           to="/plano"
-          className="flex min-h-[60px] items-center justify-between gap-3 rounded-2xl border border-[var(--accent)]/40 bg-[var(--bg-surface)] px-4 py-3 shadow-xs transition-colors hover:border-[var(--accent)]"
+          className="flex min-h-[64px] items-center justify-between gap-3 rounded-2xl border border-[var(--accent)]/40 bg-[var(--bg-surface)] px-4 py-3 shadow-xs transition-colors hover:border-[var(--accent)]"
         >
           <div className="flex min-w-0 items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent)]/15 text-[var(--accent)]">
@@ -145,8 +149,8 @@ export function MyWorkoutsPage() {
         </Link>
 
         {workoutHistory.length > 0 && lastSession && (
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3">
-            <div className="flex items-center gap-3">
+          <div className="flex min-h-[64px] items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3">
+            <div className="flex min-w-0 items-center gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
                 <Flame className="h-5 w-5" />
               </div>
@@ -165,7 +169,7 @@ export function MyWorkoutsPage() {
       </section>
 
       {/* Seção 1: Minhas Fichas Personalizadas */}
-      <section className="mb-7">
+      <section className="mb-8">
         <div className="mb-3 flex items-center justify-between gap-2">
           <h2 className="text-xs font-extrabold uppercase tracking-wide text-[var(--text-muted)]">
             Minhas Fichas ({userWorkouts.length})
@@ -176,7 +180,7 @@ export function MyWorkoutsPage() {
               setBackupFeedback(null);
               setBackupOpen(true);
             }}
-            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2 text-xs font-bold text-[var(--text-muted)] hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold text-[var(--text-muted)] hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             <Download className="h-3.5 w-3.5" />
             Backup
@@ -184,11 +188,11 @@ export function MyWorkoutsPage() {
         </div>
 
         {userWorkouts.length > 0 ? (
-          <div className="space-y-3">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 lg:gap-4">
             {userWorkouts.map((wk) => (
               <article
                 key={wk.id}
-                className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-xs"
+                className="flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-xs"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -225,7 +229,7 @@ export function MyWorkoutsPage() {
                   </div>
                 </div>
 
-                <div className="mt-3.5 flex gap-2">
+                <div className="mt-4 flex gap-2">
                   <Button
                     variant="primary"
                     size="md"
@@ -245,7 +249,7 @@ export function MyWorkoutsPage() {
             ))}
           </div>
         ) : (
-          <div className="rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] p-5 text-center">
+          <div className="rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 text-center">
             <p className="text-sm font-bold text-[var(--text-primary)]">
               Nenhuma ficha personalizada ainda
             </p>
@@ -270,11 +274,11 @@ export function MyWorkoutsPage() {
           </h2>
         </div>
 
-        <div className="space-y-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 lg:gap-4">
           {TEMPLATE_WORKOUTS.map((tpl) => (
             <article
               key={tpl.id}
-              className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-xs"
+              className="flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-xs"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
@@ -293,7 +297,7 @@ export function MyWorkoutsPage() {
                 </div>
               </div>
 
-              <div className="mt-3.5 flex gap-2">
+              <div className="mt-4 flex gap-2">
                 <Button
                   variant="primary"
                   size="md"

@@ -335,7 +335,9 @@ export function ExercisePlayer({ exercise, compact = false }: ExercisePlayerProp
       {/* Palco visual principal (proporção travada 4:3 para zero layout shift) */}
       <div
         className={`relative w-full overflow-hidden bg-[#EEF3F8] dark:bg-slate-900 ${
-          compact ? 'aspect-[16/10] max-h-[220px]' : 'aspect-[4/3] max-h-[340px]'
+          compact
+            ? 'aspect-[16/10] max-h-[220px] sm:max-h-[280px]'
+            : 'aspect-[4/3] max-h-[300px] sm:max-h-[380px] lg:max-h-[460px]'
         }`}
       >
         {isUnverifiedUnavailable ? (

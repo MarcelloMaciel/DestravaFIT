@@ -14,7 +14,7 @@ O **DestravaFIT** foi projetado para eliminar a fricção de quem está começan
 | **Exercícios no catálogo** | **90 exercícios** (4 categorias PUSH/PULL/LEGS/CORE, 18 músculos e 4 equipamentos) |
 | **Mídias otimizadas em loop** | **90 vídeos MP4 H.264** + **90 thumbnails WebP** |
 | **Migrations SQL (Supabase)** | **5 arquivos** em `supabase/migrations/` |
-| **Suítes de teste (Vitest)** | **6 suítes automatizadas** em `src/test/` |
+| **Suítes de teste (Vitest)** | **7 suítes automatizadas** em `src/test/` |
 | **Plataformas suportadas** | Web Mobile-First + PWA (iOS/Android) + App iOS nativo (Capacitor 7) |
 <!-- AUTO-METRICS:END -->
 
@@ -57,6 +57,11 @@ O **DestravaFIT** foi projetado para eliminar a fricção de quem está começan
   1. **Supabase Auth + PostgreSQL com RLS forçada (`supabase/migrations/005_user_accounts_and_rls.sql`):** ativado automaticamente ao preencher `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`, com políticas `auth.uid() = user_id` em todas as tabelas particulares (`user_profiles`, `user_plans`, `user_plan_history`, `workouts`, `workout_exercises`, `workout_sessions`, `workout_history`, `user_favorites`, `user_exercise_weights`, `user_activity_log`).
   2. **Backend próprio Node.js + SQLite (`server/`):** ativo automaticamente via middleware em `npm run dev` / `npm run preview` ou standalone em `npm run server`, com banco persistente em `data/destravafit.db`, senhas protegidas com `scrypt` + salt aleatório (`timingSafeEqual`), sessões revogáveis no banco com rotação de refresh token e validação estrita de propriedade por `user_id` (`403 Forbidden` em tentativas cruzadas entre contas).
 - **Isolamento e migração segura:** rotas privadas protegidas com redirecionamento automático para `/login`, limpeza integral de memória no logout, biblioteca global de 90 exercícios preservada e **migração explícita e sem duplicações** (`LegacyMigrationBanner`) para eventuais dados locais anteriores sem proprietário.
+
+### 6. Experiência Responsiva Independente (Desktop & iPhone / iOS)
+- **Identificação automática de dispositivo (`useDeviceLayout`):** alterna dinamicamente entre **Modo Computador (`desktop`)** e **Modo iPhone/Mobile (`mobile`)** a partir da mesma base de código, reagindo em tempo real a redimensionamentos de janela, rotação retrato/paisagem e abertura do teclado virtual no iOS (`visualViewport`).
+- **Modo Computador (Notebooks e Monitores Desktop `>= 1024px`):** barra lateral persistente (`DesktopSidebar`) com navegação completa, tema e conta conectada; grades proporcionais multi-coluna no Catálogo (até 3 colunas), Grupos Musculares (4 colunas), Meus Treinos (até 3 colunas), Meu Plano e Perfil (2 colunas); e workspace em 2 colunas com palco fixo no detalhe do exercício (`ExerciseDetailPage`) e cronômetro lateral no Modo Treino (`ActiveWorkoutPage`).
+- **Modo iPhone / iOS (Safari, Telas Pequenas, Grandes, Retrato e Paisagem):** navegação inferior fixa (`BottomNav`) que se adapta à orientação horizontal compacta e se oculta automaticamente ao abrir o teclado virtual; respeito integral às áreas seguras verticais e horizontais (`env(safe-area-inset-*)` para Notch, Dynamic Island e Home Indicator); alvos de toque `>= 44px`; prevenção de zoom automático do Safari em campos de formulário (`16px` em dispositivos touch) e zero rolagem horizontal (`overflow-x: clip`).
 
 ---
 
@@ -204,28 +209,32 @@ DestravaFIT/
 │   │       │   └── MyWorkoutsPage.tsx  # Minhas Fichas, treinos prontos, consistência e Backup JSON
 │   │       └── store/
 │   │           └── useWorkoutStore.ts  # Store Zustand isolada por `currentUserId` sincronizada com banco de dados
-│   ├── shared/  # Componentes reutilizáveis, ponte nativa e utilitários
+│   ├── shared/  # Componentes reutilizáveis, hooks responsivos, ponte nativa e utilitários
 │   │   ├── components/
 │   │   │   ├── AppErrorBoundary.tsx  # Captura de erros inesperados com recuperação segura
-│   │   │   ├── BottomNav.tsx  # Barra de navegação inferior com aba Perfil e safe-area iPhone
-│   │   │   ├── BottomSheet.tsx  # Bottom Sheet mobile-first alcançável com uma mão
+│   │   │   ├── BottomNav.tsx  # Barra de navegação inferior exclusiva Mobile/iPhone (safe-area, paisagem e teclado virtual)
+│   │   │   ├── BottomSheet.tsx  # Folha inferior mobile-first no iPhone / diálogo central proporcional no Desktop
 │   │   │   ├── Button.tsx  # Botão padronizado >= 44x44px (Apple HIG) + haptics
+│   │   │   ├── DesktopSidebar.tsx  # Barra lateral persistente exclusiva da experiência Desktop (computadores e notebooks)
 │   │   │   ├── OfflineBanner.tsx  # Indicador discreto de modo offline na academia
 │   │   │   └── PwaInstallPrompt.tsx  # Prompt de instalação PWA para iOS Safari e Android Chrome
+│   │   ├── hooks/  # Hooks globais de detecção de dispositivo, viewport e orientação
+│   │   │   └── useDeviceLayout.ts  # Detecção automática Desktop vs iPhone/iOS, orientação, Safari e teclado virtual
 │   │   ├── platform/
 │   │   │   ├── nativeBridge.ts  # Ponte transparente Web <-> Capacitor (Haptics, StatusBar, WakeLock)
 │   │   │   └── supabaseClient.ts  # Cliente Supabase lazy e resolução de URL CDN
 │   │   └── utils/
 │   │       ├── audioBeep.ts  # Alerta sonoro leve via Web Audio API no fim do descanso
 │   │       └── textNormalize.ts  # Normalização sem acentos e distância de edição (busca fuzzy)
-│   ├── styles/  # Design System mobile-first e tokens de contraste
-│   │   └── index.css  # Tokens Tailwind CSS v4, alto contraste, tema escuro e safe-areas
+│   ├── styles/  # Design System responsivo Desktop/iOS e tokens de contraste
+│   │   └── index.css  # Tokens Tailwind CSS v4, tipografia fluida clamp(), safe-areas iOS e proteção anti-zoom
 │   ├── test/  # Suíte de testes automatizados (Vitest)
 │   │   ├── appFlow.test.tsx  # Testes ponta a ponta dos fluxos principais, grupos musculares e wizard
 │   │   ├── authAndIsolation.test.tsx  # Testes reais (1–14) de Auth, SQLite, isolamento IDOR, reload, reset e migração
 │   │   ├── ExercisePlayer.test.tsx  # Testes do player anatômico (0.5x/1x/1.5x, Repetir, multi-ângulo, 90 mídias exclusivas)
 │   │   ├── exerciseSearch.test.ts  # Testes de busca popular, fuzzy, categorias e músculos específicos
 │   │   ├── planGenerator.test.ts  # Testes dos 90 exercícios, planos por foco, substitutos e backup
+│   │   ├── responsiveLayout.test.tsx  # Testes responsivos (Desktop grande, notebook, iPhone pequeno/grande, Safari/iOS e resize)
 │   │   ├── setup.ts  # Setup Vitest + jsdom e mocks de mídia
 │   │   └── workoutStore.test.ts  # Testes de fichas, checklist, cache por usuário e cronômetro em background
 │   ├── main.tsx  # Entrada React + registro do Service Worker PWA

@@ -217,410 +217,418 @@ export function ProfilePage({ onOpenSafetyInfo }: ProfilePageProps) {
   const displayEmail = profile?.email || user?.email || '';
 
   return (
-    <div className="mx-auto max-w-xl space-y-5 px-4 pt-4 pb-nav-safe safe-top">
+    <div className="mx-auto w-full max-w-5xl space-y-5 pt-4 pb-nav-safe safe-top safe-x lg:space-y-6 lg:pt-6">
       {/* Cabeçalho do Perfil */}
-      <header className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-xs">
-        <div className="flex items-center gap-3.5">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[var(--accent)] text-lg font-extrabold text-[var(--accent-contrast)] shadow-xs">
-            {getInitials(displayName)}
-          </div>
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate text-lg font-extrabold text-[var(--text-primary)]">
-              {displayName}
-            </h1>
-            <p className="truncate text-xs font-medium text-[var(--text-secondary)]">
-              {displayEmail}
-            </p>
-            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
-                <Database className="h-3 w-3" />
-                {backendMode === 'supabase' ? 'Supabase Cloud (RLS)' : 'Banco SQLite Isolado'}
-              </span>
-              <span className="text-[11px] text-[var(--text-muted)]">
-                Desde {formatDatePt(profile?.createdAt ?? user?.createdAt)}
-              </span>
+      <header className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-xs lg:p-6">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div className="flex min-w-0 items-center gap-3.5">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[var(--accent)] text-lg font-extrabold text-[var(--accent-contrast)] shadow-xs">
+              {getInitials(displayName)}
+            </div>
+            <div className="min-w-0 flex-1">
+              <h1 className="fluid-section-title truncate font-extrabold text-[var(--text-primary)]">
+                {displayName}
+              </h1>
+              <p className="truncate text-xs font-medium text-[var(--text-secondary)] sm:text-sm">
+                {displayEmail}
+              </p>
+              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                  <Database className="h-3 w-3" />
+                  {backendMode === 'supabase' ? 'Supabase Cloud (RLS)' : 'Banco SQLite Isolado'}
+                </span>
+                <span className="text-[11px] text-[var(--text-muted)]">
+                  Desde {formatDatePt(profile?.createdAt ?? user?.createdAt)}
+                </span>
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Métricas individuais da conta */}
-        <div className="mt-4 grid grid-cols-3 gap-2 border-t border-[var(--border-subtle)] pt-3.5 text-center">
-          <div className="rounded-xl bg-[var(--bg-surface-muted)] p-2">
-            <p className="text-base font-extrabold text-[var(--text-primary)]">
-              {userWorkouts.length}
-            </p>
-            <p className="text-[11px] font-semibold text-[var(--text-muted)]">Fichas</p>
-          </div>
-          <div className="rounded-xl bg-[var(--bg-surface-muted)] p-2">
-            <p className="text-base font-extrabold text-[var(--text-primary)]">
-              {workoutHistory.length}
-            </p>
-            <p className="text-[11px] font-semibold text-[var(--text-muted)]">Concluídos</p>
-          </div>
-          <div className="rounded-xl bg-[var(--bg-surface-muted)] p-2">
-            <p className="text-base font-extrabold text-[var(--text-primary)]">
-              {favoriteExerciseIds.length}
-            </p>
-            <p className="text-[11px] font-semibold text-[var(--text-muted)]">Favoritos</p>
+          {/* Métricas individuais da conta */}
+          <div className="grid grid-cols-3 gap-2 border-t border-[var(--border-subtle)] pt-3.5 text-center md:w-72 md:shrink-0 md:border-t-0 md:pt-0">
+            <div className="rounded-xl bg-[var(--bg-surface-muted)] p-2.5">
+              <p className="text-base font-extrabold text-[var(--text-primary)]">
+                {userWorkouts.length}
+              </p>
+              <p className="text-[11px] font-semibold text-[var(--text-muted)]">Fichas</p>
+            </div>
+            <div className="rounded-xl bg-[var(--bg-surface-muted)] p-2.5">
+              <p className="text-base font-extrabold text-[var(--text-primary)]">
+                {workoutHistory.length}
+              </p>
+              <p className="text-[11px] font-semibold text-[var(--text-muted)]">Concluídos</p>
+            </div>
+            <div className="rounded-xl bg-[var(--bg-surface-muted)] p-2.5">
+              <p className="text-base font-extrabold text-[var(--text-primary)]">
+                {favoriteExerciseIds.length}
+              </p>
+              <p className="text-[11px] font-semibold text-[var(--text-muted)]">Favoritos</p>
+            </div>
           </div>
         </div>
       </header>
 
-      {/* Editar Perfil */}
-      <section className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-xs">
-        <div className="mb-4 flex items-center gap-2">
-          <User className="h-5 w-5 text-[var(--accent)]" />
-          <h2 className="text-base font-extrabold text-[var(--text-primary)]">Editar perfil</h2>
-        </div>
-
-        <form onSubmit={handleSaveProfile} className="space-y-4">
-          {profileFeedback && (
-            <div
-              role="status"
-              className="flex items-center gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/12 p-3 text-xs font-semibold text-emerald-900 dark:text-emerald-200"
-            >
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-              <span>{profileFeedback}</span>
-            </div>
-          )}
-          {profileError && (
-            <div
-              role="alert"
-              className="flex items-center gap-2 rounded-xl border border-rose-500/35 bg-rose-500/12 p-3 text-xs font-semibold text-rose-900 dark:text-rose-200"
-            >
-              <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
-              <span>{profileError}</span>
-            </div>
-          )}
-
-          <div>
-            <label
-              htmlFor="profile-name"
-              className="mb-1.5 block text-xs font-extrabold uppercase tracking-wide text-[var(--text-secondary)]"
-            >
-              Nome completo
-            </label>
-            <input
-              id="profile-name"
-              type="text"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              className="h-12 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] px-3.5 text-base text-[var(--text-primary)] focus:border-[var(--accent)] focus:bg-[var(--bg-surface)] focus:outline-none"
-            />
+      {/* Conteúdo principal: 2 colunas proporcionais no Desktop; empilhado no iPhone */}
+      <div className="space-y-5 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6 lg:space-y-0">
+        {/* Coluna Esquerda (7/12): Editar Perfil */}
+        <section className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-xs lg:col-span-7 lg:p-6">
+          <div className="mb-4 flex items-center gap-2">
+            <User className="h-5 w-5 text-[var(--accent)]" />
+            <h2 className="text-base font-extrabold text-[var(--text-primary)]">Editar perfil</h2>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label
-                htmlFor="profile-goal"
-                className="mb-1.5 block text-xs font-extrabold uppercase tracking-wide text-[var(--text-secondary)]"
+          <form onSubmit={handleSaveProfile} className="space-y-4">
+            {profileFeedback && (
+              <div
+                role="status"
+                className="flex items-center gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/12 p-3 text-xs font-semibold text-emerald-900 dark:text-emerald-200"
               >
-                Objetivo físico
-              </label>
-              <select
-                id="profile-goal"
-                value={fitnessGoal}
-                onChange={(e) => setFitnessGoal(e.target.value)}
-                className="h-12 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] px-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                <span>{profileFeedback}</span>
+              </div>
+            )}
+            {profileError && (
+              <div
+                role="alert"
+                className="flex items-center gap-2 rounded-xl border border-rose-500/35 bg-rose-500/12 p-3 text-xs font-semibold text-rose-900 dark:text-rose-200"
               >
-                {GOAL_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+                <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
+                <span>{profileError}</span>
+              </div>
+            )}
 
             <div>
               <label
-                htmlFor="profile-level"
+                htmlFor="profile-name"
                 className="mb-1.5 block text-xs font-extrabold uppercase tracking-wide text-[var(--text-secondary)]"
               >
-                Nível de experiência
+                Nome completo
               </label>
-              <select
-                id="profile-level"
-                value={experienceLevel}
-                onChange={(e) => setExperienceLevel(e.target.value as Difficulty)}
-                className="h-12 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] px-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
-              >
-                {DIFFICULTIES.map((lvl) => (
-                  <option key={lvl} value={lvl}>
-                    {DIFFICULTY_META[lvl].label}
-                  </option>
-                ))}
-              </select>
+              <input
+                id="profile-name"
+                type="text"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                className="h-12 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] px-3.5 text-base text-[var(--text-primary)] focus:border-[var(--accent)] focus:bg-[var(--bg-surface)] focus:outline-none"
+              />
             </div>
-          </div>
 
-          <div>
-            <p className="mb-1.5 text-xs font-extrabold uppercase tracking-wide text-[var(--text-secondary)]">
-              Grupos musculares prioritários ({priorityMuscles.length}/6)
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              {SPECIFIC_MUSCLES.slice(0, 12).map((muscleId) => {
-                const selected = priorityMuscles.includes(muscleId);
-                return (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="profile-goal"
+                  className="mb-1.5 block text-xs font-extrabold uppercase tracking-wide text-[var(--text-secondary)]"
+                >
+                  Objetivo físico
+                </label>
+                <select
+                  id="profile-goal"
+                  value={fitnessGoal}
+                  onChange={(e) => setFitnessGoal(e.target.value)}
+                  className="h-12 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] px-3 text-base font-semibold text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none lg:text-sm"
+                >
+                  {GOAL_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="profile-level"
+                  className="mb-1.5 block text-xs font-extrabold uppercase tracking-wide text-[var(--text-secondary)]"
+                >
+                  Nível de experiência
+                </label>
+                <select
+                  id="profile-level"
+                  value={experienceLevel}
+                  onChange={(e) => setExperienceLevel(e.target.value as Difficulty)}
+                  className="h-12 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] px-3 text-base font-semibold text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none lg:text-sm"
+                >
+                  {DIFFICULTIES.map((lvl) => (
+                    <option key={lvl} value={lvl}>
+                      {DIFFICULTY_META[lvl].label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <p className="mb-1.5 text-xs font-extrabold uppercase tracking-wide text-[var(--text-secondary)]">
+                Grupos musculares prioritários ({priorityMuscles.length}/6)
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {SPECIFIC_MUSCLES.slice(0, 12).map((muscleId) => {
+                  const selected = priorityMuscles.includes(muscleId);
+                  return (
+                    <button
+                      key={muscleId}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => togglePriorityMuscle(muscleId)}
+                      className={`min-h-[38px] rounded-full px-3 text-xs font-bold transition-colors cursor-pointer ${
+                        selected
+                          ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
+                          : 'border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] text-[var(--text-secondary)] hover:border-[var(--accent)]'
+                      }`}
+                    >
+                      {SPECIFIC_MUSCLE_META[muscleId].shortLabel}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <Button
+              type="submit"
+              variant="primary"
+              size="md"
+              haptic
+              disabled={savingProfile}
+              className="w-full"
+            >
+              <Save className="h-4 w-4" />
+              <span>{savingProfile ? 'Salvando…' : 'Salvar alterações do perfil'}</span>
+            </Button>
+          </form>
+        </section>
+
+        {/* Coluna Direita (5/12): Configurações + Histórico + Sair */}
+        <div className="space-y-5 lg:col-span-5">
+          {/* Configurações da Conta */}
+          <section className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-xs">
+            <div className="mb-4 flex items-center gap-2">
+              <ShieldCheck className="h-5 w-5 text-[var(--accent)]" />
+              <h2 className="text-base font-extrabold text-[var(--text-primary)]">
+                Configurações da conta
+              </h2>
+            </div>
+
+            <div className="space-y-3">
+              {/* Tema individual */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)]/60 p-3">
+                <div>
+                  <p className="text-sm font-bold text-[var(--text-primary)]">Aparência</p>
+                  <p className="text-xs text-[var(--text-muted)]">Salva automaticamente na sua conta</p>
+                </div>
+                <div className="flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1">
                   <button
-                    key={muscleId}
                     type="button"
-                    aria-pressed={selected}
-                    onClick={() => togglePriorityMuscle(muscleId)}
-                    className={`min-h-[34px] rounded-full px-3 text-xs font-bold transition-colors cursor-pointer ${
-                      selected
+                    aria-pressed={theme === 'light'}
+                    onClick={() => void handleChangeTheme('light')}
+                    className={`inline-flex min-h-[38px] items-center gap-1 rounded-lg px-2.5 text-xs font-bold cursor-pointer ${
+                      theme === 'light'
                         ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
-                        : 'border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] text-[var(--text-secondary)] hover:border-[var(--accent)]'
+                        : 'text-[var(--text-secondary)]'
                     }`}
                   >
-                    {SPECIFIC_MUSCLE_META[muscleId].shortLabel}
+                    <Sun className="h-3.5 w-3.5" />
+                    Claro
                   </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <Button
-            type="submit"
-            variant="primary"
-            size="md"
-            haptic
-            disabled={savingProfile}
-            className="w-full"
-          >
-            <Save className="h-4 w-4" />
-            <span>{savingProfile ? 'Salvando…' : 'Salvar alterações do perfil'}</span>
-          </Button>
-        </form>
-      </section>
-
-      {/* Configurações da Conta */}
-      <section className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-xs">
-        <div className="mb-4 flex items-center gap-2">
-          <ShieldCheck className="h-5 w-5 text-[var(--accent)]" />
-          <h2 className="text-base font-extrabold text-[var(--text-primary)]">
-            Configurações da conta
-          </h2>
-        </div>
-
-        <div className="space-y-3">
-          {/* Tema individual */}
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)]/60 p-3">
-            <div>
-              <p className="text-sm font-bold text-[var(--text-primary)]">Aparência</p>
-              <p className="text-xs text-[var(--text-muted)]">Salva automaticamente na sua conta</p>
-            </div>
-            <div className="flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1">
-              <button
-                type="button"
-                aria-pressed={theme === 'light'}
-                onClick={() => void handleChangeTheme('light')}
-                className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 text-xs font-bold cursor-pointer ${
-                  theme === 'light'
-                    ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
-                    : 'text-[var(--text-secondary)]'
-                }`}
-              >
-                <Sun className="h-3.5 w-3.5" />
-                Claro
-              </button>
-              <button
-                type="button"
-                aria-pressed={theme === 'dark'}
-                onClick={() => void handleChangeTheme('dark')}
-                className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 text-xs font-bold cursor-pointer ${
-                  theme === 'dark'
-                    ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
-                    : 'text-[var(--text-secondary)]'
-                }`}
-              >
-                <Moon className="h-3.5 w-3.5" />
-                Escuro
-              </button>
-            </div>
-          </div>
-
-          {/* Som do cronômetro */}
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)]/60 p-3">
-            <div>
-              <p className="text-sm font-bold text-[var(--text-primary)]">Som no fim do descanso</p>
-              <p className="text-xs text-[var(--text-muted)]">Alerta sonoro leve no cronômetro</p>
-            </div>
-            <Button variant="outline" size="md" onClick={() => void handleToggleSound()}>
-              {restTimerSound ? (
-                <>
-                  <Volume2 className="h-4 w-4 text-[var(--accent)]" />
-                  <span>Ativado</span>
-                </>
-              ) : (
-                <>
-                  <VolumeX className="h-4 w-4 text-[var(--text-muted)]" />
-                  <span>Silencioso</span>
-                </>
-              )}
-            </Button>
-          </div>
-
-          {/* Alterar senha */}
-          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)]/60 p-3">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <p className="text-sm font-bold text-[var(--text-primary)]">Segurança e senha</p>
-                <p className="text-xs text-[var(--text-muted)]">
-                  Atualize sua senha quando desejar
-                </p>
-              </div>
-              <Button
-                variant="outline"
-                size="md"
-                onClick={() => {
-                  setShowPasswordForm((prev) => !prev);
-                  setPasswordError(null);
-                  setPasswordFeedback(null);
-                }}
-              >
-                <KeyRound className="h-4 w-4" />
-                <span>{showPasswordForm ? 'Cancelar' : 'Alterar senha'}</span>
-              </Button>
-            </div>
-
-            {passwordFeedback && (
-              <p
-                role="status"
-                className="mt-2.5 rounded-xl bg-emerald-500/12 p-2.5 text-xs font-semibold text-emerald-800 dark:text-emerald-200"
-              >
-                {passwordFeedback}
-              </p>
-            )}
-
-            {showPasswordForm && (
-              <form onSubmit={handleChangePassword} className="mt-3 space-y-3 border-t border-[var(--border-subtle)] pt-3">
-                {passwordError && (
-                  <p
-                    role="alert"
-                    className="rounded-xl bg-rose-500/12 p-2.5 text-xs font-semibold text-rose-800 dark:text-rose-200"
+                  <button
+                    type="button"
+                    aria-pressed={theme === 'dark'}
+                    onClick={() => void handleChangeTheme('dark')}
+                    className={`inline-flex min-h-[38px] items-center gap-1 rounded-lg px-2.5 text-xs font-bold cursor-pointer ${
+                      theme === 'dark'
+                        ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
+                        : 'text-[var(--text-secondary)]'
+                    }`}
                   >
-                    {passwordError}
+                    <Moon className="h-3.5 w-3.5" />
+                    Escuro
+                  </button>
+                </div>
+              </div>
+
+              {/* Som do cronômetro */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)]/60 p-3">
+                <div>
+                  <p className="text-sm font-bold text-[var(--text-primary)]">Som no fim do descanso</p>
+                  <p className="text-xs text-[var(--text-muted)]">Alerta sonoro leve no cronômetro</p>
+                </div>
+                <Button variant="outline" size="md" onClick={() => void handleToggleSound()}>
+                  {restTimerSound ? (
+                    <>
+                      <Volume2 className="h-4 w-4 text-[var(--accent)]" />
+                      <span>Ativado</span>
+                    </>
+                  ) : (
+                    <>
+                      <VolumeX className="h-4 w-4 text-[var(--text-muted)]" />
+                      <span>Silencioso</span>
+                    </>
+                  )}
+                </Button>
+              </div>
+
+              {/* Alterar senha */}
+              <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)]/60 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-bold text-[var(--text-primary)]">Segurança e senha</p>
+                    <p className="text-xs text-[var(--text-muted)]">
+                      Atualize sua senha quando desejar
+                    </p>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="md"
+                    onClick={() => {
+                      setShowPasswordForm((prev) => !prev);
+                      setPasswordError(null);
+                      setPasswordFeedback(null);
+                    }}
+                  >
+                    <KeyRound className="h-4 w-4" />
+                    <span>{showPasswordForm ? 'Cancelar' : 'Alterar senha'}</span>
+                  </Button>
+                </div>
+
+                {passwordFeedback && (
+                  <p
+                    role="status"
+                    className="mt-2.5 rounded-xl bg-emerald-500/12 p-2.5 text-xs font-semibold text-emerald-800 dark:text-emerald-200"
+                  >
+                    {passwordFeedback}
                   </p>
                 )}
-                <PasswordInput
-                  id="profile-curr-pwd"
-                  label="Senha atual"
-                  value={currentPassword}
-                  onChange={setCurrentPassword}
-                  autoComplete="current-password"
-                  disabled={savingPassword}
-                />
-                <PasswordInput
-                  id="profile-new-pwd"
-                  label="Nova senha"
-                  value={newPassword}
-                  onChange={setNewPassword}
-                  autoComplete="new-password"
-                  showStrength
-                  disabled={savingPassword}
-                />
-                <PasswordInput
-                  id="profile-confirm-pwd"
-                  label="Confirmar nova senha"
-                  value={confirmNewPassword}
-                  onChange={setConfirmNewPassword}
-                  autoComplete="new-password"
-                  disabled={savingPassword}
-                />
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="md"
-                  disabled={savingPassword}
-                  className="w-full"
-                >
-                  {savingPassword ? 'Atualizando senha…' : 'Confirmar nova senha'}
-                </Button>
-              </form>
-            )}
-          </div>
 
-          <button
-            type="button"
-            onClick={onOpenSafetyInfo}
-            className="flex min-h-[44px] w-full items-center justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 text-xs font-bold text-[var(--text-secondary)] hover:border-[var(--accent)] cursor-pointer"
-          >
-            <span className="flex items-center gap-2">
-              <Info className="h-4 w-4 text-[var(--accent)]" />
-              Rever aviso educativo e de segurança
-            </span>
-          </button>
+                {showPasswordForm && (
+                  <form onSubmit={handleChangePassword} className="mt-3 space-y-3 border-t border-[var(--border-subtle)] pt-3">
+                    {passwordError && (
+                      <p
+                        role="alert"
+                        className="rounded-xl bg-rose-500/12 p-2.5 text-xs font-semibold text-rose-800 dark:text-rose-200"
+                      >
+                        {passwordError}
+                      </p>
+                    )}
+                    <PasswordInput
+                      id="profile-curr-pwd"
+                      label="Senha atual"
+                      value={currentPassword}
+                      onChange={setCurrentPassword}
+                      autoComplete="current-password"
+                      disabled={savingPassword}
+                    />
+                    <PasswordInput
+                      id="profile-new-pwd"
+                      label="Nova senha"
+                      value={newPassword}
+                      onChange={setNewPassword}
+                      autoComplete="new-password"
+                      showStrength
+                      disabled={savingPassword}
+                    />
+                    <PasswordInput
+                      id="profile-confirm-pwd"
+                      label="Confirmar nova senha"
+                      value={confirmNewPassword}
+                      onChange={setConfirmNewPassword}
+                      autoComplete="new-password"
+                      disabled={savingPassword}
+                    />
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      size="md"
+                      disabled={savingPassword}
+                      className="w-full"
+                    >
+                      {savingPassword ? 'Atualizando senha…' : 'Confirmar nova senha'}
+                    </Button>
+                  </form>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={onOpenSafetyInfo}
+                className="flex min-h-[44px] w-full items-center justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 text-xs font-bold text-[var(--text-secondary)] hover:border-[var(--accent)] cursor-pointer"
+              >
+                <span className="flex items-center gap-2">
+                  <Info className="h-4 w-4 text-[var(--accent)]" />
+                  Rever aviso educativo e de segurança
+                </span>
+              </button>
+            </div>
+          </section>
+
+          {/* Histórico de alterações do plano e atividades da conta */}
+          {(savedPlan || planHistory.length > 0 || activityLog.length > 0) && (
+            <section className="space-y-4 rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-xs">
+              {planHistory.length > 0 && (
+                <div>
+                  <div className="mb-2 flex items-center gap-2">
+                    <History className="h-4 w-4 text-[var(--accent)]" />
+                    <h2 className="text-sm font-extrabold text-[var(--text-primary)]">
+                      Histórico de alterações do Meu Plano
+                    </h2>
+                  </div>
+                  <ul className="space-y-1.5 text-xs">
+                    {planHistory.slice(0, 5).map((entry) => (
+                      <li
+                        key={entry.id}
+                        className="flex items-center justify-between gap-2 rounded-xl bg-[var(--bg-surface-muted)] px-3 py-2"
+                      >
+                        <span className="font-semibold text-[var(--text-primary)]">{entry.summary}</span>
+                        <span className="shrink-0 text-[11px] text-[var(--text-muted)]">
+                          {formatDatePt(entry.createdAt)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {activityLog.length > 0 && (
+                <div>
+                  <div className="mb-2 flex items-center gap-2">
+                    <Activity className="h-4 w-4 text-[var(--accent)]" />
+                    <h2 className="text-sm font-extrabold text-[var(--text-primary)]">
+                      Atividades recentes da conta
+                    </h2>
+                  </div>
+                  <ul className="space-y-1.5 text-xs">
+                    {activityLog.slice(0, 5).map((act) => (
+                      <li
+                        key={act.id}
+                        className="flex items-center justify-between gap-2 rounded-xl bg-[var(--bg-surface-muted)] px-3 py-2"
+                      >
+                        <span className="text-[var(--text-secondary)]">{act.summary}</span>
+                        <span className="shrink-0 text-[11px] text-[var(--text-muted)]">
+                          {formatDatePt(act.createdAt)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* Botão de Sair */}
+          <section className="pb-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              haptic
+              disabled={loggingOut}
+              onClick={() => void handleLogout()}
+              className="w-full border-rose-500/40 text-rose-700 hover:bg-rose-500/10 dark:text-rose-300"
+            >
+              <LogOut className="h-5 w-5" />
+              <span>{loggingOut ? 'Encerrando sessão…' : 'Sair da conta'}</span>
+            </Button>
+          </section>
         </div>
-      </section>
-
-      {/* Histórico de alterações do plano e atividades da conta */}
-      {(savedPlan || planHistory.length > 0 || activityLog.length > 0) && (
-        <section className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-xs space-y-4">
-          {planHistory.length > 0 && (
-            <div>
-              <div className="mb-2 flex items-center gap-2">
-                <History className="h-4 w-4 text-[var(--accent)]" />
-                <h2 className="text-sm font-extrabold text-[var(--text-primary)]">
-                  Histórico de alterações do Meu Plano
-                </h2>
-              </div>
-              <ul className="space-y-1.5 text-xs">
-                {planHistory.slice(0, 5).map((entry) => (
-                  <li
-                    key={entry.id}
-                    className="flex items-center justify-between gap-2 rounded-xl bg-[var(--bg-surface-muted)] px-3 py-2"
-                  >
-                    <span className="font-semibold text-[var(--text-primary)]">{entry.summary}</span>
-                    <span className="shrink-0 text-[11px] text-[var(--text-muted)]">
-                      {formatDatePt(entry.createdAt)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {activityLog.length > 0 && (
-            <div>
-              <div className="mb-2 flex items-center gap-2">
-                <Activity className="h-4 w-4 text-[var(--accent)]" />
-                <h2 className="text-sm font-extrabold text-[var(--text-primary)]">
-                  Atividades recentes da conta
-                </h2>
-              </div>
-              <ul className="space-y-1.5 text-xs">
-                {activityLog.slice(0, 5).map((act) => (
-                  <li
-                    key={act.id}
-                    className="flex items-center justify-between gap-2 rounded-xl bg-[var(--bg-surface-muted)] px-3 py-2"
-                  >
-                    <span className="text-[var(--text-secondary)]">{act.summary}</span>
-                    <span className="shrink-0 text-[11px] text-[var(--text-muted)]">
-                      {formatDatePt(act.createdAt)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </section>
-      )}
-
-      {/* Botão de Sair */}
-      <section className="pb-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="lg"
-          haptic
-          disabled={loggingOut}
-          onClick={() => void handleLogout()}
-          className="w-full border-rose-500/40 text-rose-700 hover:bg-rose-500/10 dark:text-rose-300"
-        >
-          <LogOut className="h-5 w-5" />
-          <span>{loggingOut ? 'Encerrando sessão…' : 'Sair da conta'}</span>
-        </Button>
-      </section>
+      </div>
     </div>
   );
 }

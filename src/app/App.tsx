@@ -21,8 +21,15 @@ import { ActiveWorkoutPage } from '@/features/workouts/pages/ActiveWorkoutPage';
 import { MyWorkoutsPage } from '@/features/workouts/pages/MyWorkoutsPage';
 import { AppErrorBoundary } from '@/shared/components/AppErrorBoundary';
 import { BottomNav } from '@/shared/components/BottomNav';
+import { DesktopSidebar } from '@/shared/components/DesktopSidebar';
 import { OfflineBanner } from '@/shared/components/OfflineBanner';
+import {
+  useDeviceLayout,
+  useSyncDocumentDeviceAttributes,
+} from '@/shared/hooks/useDeviceLayout';
 import { getSupabaseClient, isSupabaseConfigured } from '@/shared/platform/supabaseClient';
+
+const AUTH_PATHS = ['/login', '/cadastro', '/recuperar-senha', '/redefinir-senha'];
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -34,6 +41,10 @@ function ScrollToTop() {
 }
 
 export function AppRoutes() {
+  const location = useLocation();
+  const layout = useDeviceLayout();
+  useSyncDocumentDeviceAttributes(layout);
+
   const authStatus = useAuthStore((s) => s.status);
   const profile = useAuthStore((s) => s.profile);
   const initializeSession = useAuthStore((s) => s.initializeSession);
@@ -79,99 +90,115 @@ export function AppRoutes() {
     void updateProfile({ preferences: { safetyNoticeAccepted: true } }).catch(() => {});
   };
 
+  const isAuthPath = AUTH_PATHS.some((p) => location.pathname.startsWith(p));
+  const showDesktopShell =
+    layout.isDesktop && authStatus === 'authenticated' && !isAuthPath;
+
   return (
-    <div className="min-h-[100dvh] bg-[var(--bg-app)] text-[var(--text-primary)]">
+    <div
+      data-experience={layout.experience}
+      className="min-h-[100dvh] bg-[var(--bg-app)] text-[var(--text-primary)]"
+    >
       <ScrollToTop />
-      <OfflineBanner />
-      {authStatus === 'authenticated' && <LegacyMigrationBanner />}
 
-      <main>
-        <Routes>
-          {/* Rotas públicas de autenticação */}
-          <Route
-            path="/login"
-            element={
-              <PublicOnlyRoute>
-                <LoginPage />
-              </PublicOnlyRoute>
-            }
-          />
-          <Route
-            path="/cadastro"
-            element={
-              <PublicOnlyRoute>
-                <RegisterPage />
-              </PublicOnlyRoute>
-            }
-          />
-          <Route
-            path="/recuperar-senha"
-            element={
-              <PublicOnlyRoute>
-                <ForgotPasswordPage />
-              </PublicOnlyRoute>
-            }
-          />
-          <Route path="/redefinir-senha" element={<ResetPasswordPage />} />
+      <div className={showDesktopShell ? 'flex min-h-[100dvh]' : 'flex min-h-[100dvh] flex-col'}>
+        {showDesktopShell && (
+          <DesktopSidebar onOpenSafetyInfo={() => setReviewSafetyOpen(true)} />
+        )}
 
-          {/* Rotas privadas protegidas por sessão real */}
-          <Route
-            path="/"
-            element={
-              <ProtectedRoute>
-                <HomePage onOpenSafetyInfo={() => setReviewSafetyOpen(true)} />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/exercicio/:slug"
-            element={
-              <ProtectedRoute>
-                <ExerciseDetailPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/plano"
-            element={
-              <ProtectedRoute>
-                <PersonalizedPlanPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/treinos"
-            element={
-              <ProtectedRoute>
-                <MyWorkoutsPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/treino/:workoutId/ativo"
-            element={
-              <ProtectedRoute>
-                <ActiveWorkoutPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/perfil"
-            element={
-              <ProtectedRoute>
-                <ProfilePage onOpenSafetyInfo={() => setReviewSafetyOpen(true)} />
-              </ProtectedRoute>
-            }
-          />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <OfflineBanner />
+          {authStatus === 'authenticated' && !isAuthPath && <LegacyMigrationBanner />}
 
-          <Route
-            path="*"
-            element={
-              <Navigate to={authStatus === 'authenticated' ? '/' : '/login'} replace />
-            }
-          />
-        </Routes>
-      </main>
+          <main className="flex-1 min-w-0">
+            <Routes>
+              {/* Rotas públicas de autenticação */}
+              <Route
+                path="/login"
+                element={
+                  <PublicOnlyRoute>
+                    <LoginPage />
+                  </PublicOnlyRoute>
+                }
+              />
+              <Route
+                path="/cadastro"
+                element={
+                  <PublicOnlyRoute>
+                    <RegisterPage />
+                  </PublicOnlyRoute>
+                }
+              />
+              <Route
+                path="/recuperar-senha"
+                element={
+                  <PublicOnlyRoute>
+                    <ForgotPasswordPage />
+                  </PublicOnlyRoute>
+                }
+              />
+              <Route path="/redefinir-senha" element={<ResetPasswordPage />} />
+
+              {/* Rotas privadas protegidas por sessão real */}
+              <Route
+                path="/"
+                element={
+                  <ProtectedRoute>
+                    <HomePage onOpenSafetyInfo={() => setReviewSafetyOpen(true)} />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/exercicio/:slug"
+                element={
+                  <ProtectedRoute>
+                    <ExerciseDetailPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/plano"
+                element={
+                  <ProtectedRoute>
+                    <PersonalizedPlanPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/treinos"
+                element={
+                  <ProtectedRoute>
+                    <MyWorkoutsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/treino/:workoutId/ativo"
+                element={
+                  <ProtectedRoute>
+                    <ActiveWorkoutPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/perfil"
+                element={
+                  <ProtectedRoute>
+                    <ProfilePage onOpenSafetyInfo={() => setReviewSafetyOpen(true)} />
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route
+                path="*"
+                element={
+                  <Navigate to={authStatus === 'authenticated' ? '/' : '/login'} replace />
+                }
+              />
+            </Routes>
+          </main>
+        </div>
+      </div>
 
       <BottomNav />
 

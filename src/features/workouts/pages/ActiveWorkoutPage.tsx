@@ -18,6 +18,7 @@ import { RestTimerBar } from '@/features/workouts/components/RestTimerBar';
 import { useWorkoutStore } from '@/features/workouts/store/useWorkoutStore';
 import { BottomSheet } from '@/shared/components/BottomSheet';
 import { Button } from '@/shared/components/Button';
+import { useDeviceLayout } from '@/shared/hooks/useDeviceLayout';
 import {
   releaseScreenWakeLock,
   requestScreenWakeLock,
@@ -29,6 +30,7 @@ import { unlockAudioContext } from '@/shared/utils/audioBeep';
 export function ActiveWorkoutPage() {
   const { workoutId } = useParams<{ workoutId: string }>();
   const navigate = useNavigate();
+  const layout = useDeviceLayout();
 
   const getWorkoutById = useWorkoutStore((s) => s.getWorkoutById);
   const activeSession = useWorkoutStore((s) => s.activeSession);
@@ -93,7 +95,7 @@ export function ActiveWorkoutPage() {
 
   if (!workout) {
     return (
-      <div className="mx-auto max-w-xl px-4 py-12 text-center safe-top">
+      <div className="mx-auto w-full max-w-3xl py-12 text-center safe-top safe-x">
         <h1 className="text-xl font-bold text-[var(--text-primary)]">
           Ficha não encontrada
         </h1>
@@ -129,10 +131,49 @@ export function ActiveWorkoutPage() {
     navigate('/treinos');
   };
 
+  const progressCard = (
+    <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 shadow-xs">
+      <div className="mb-1.5 flex items-center justify-between text-xs font-bold">
+        <span className="text-[var(--text-secondary)]">
+          {completedCount} de {totalCount} exercícios concluídos
+        </span>
+        <span className="text-[var(--accent)]">{progressPct}%</span>
+      </div>
+      <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-surface-muted)]">
+        <div
+          className="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
+          style={{ width: `${progressPct}%` }}
+        />
+      </div>
+    </div>
+  );
+
+  const completionBanner = allDone ? (
+    <div className="rounded-2xl border border-emerald-500/50 bg-emerald-500/15 p-4 text-center">
+      <Trophy className="mx-auto h-8 w-8 text-emerald-600 dark:text-emerald-400" />
+      <h2 className="mt-2 text-base font-extrabold text-[var(--text-primary)]">
+        Treino concluído! Excelente trabalho!
+      </h2>
+      <p className="mt-1 text-xs text-[var(--text-secondary)]">
+        Cada treino completado com boa postura constrói confiança e resultado.
+      </p>
+      <Button
+        variant="primary"
+        size="md"
+        haptic
+        onClick={handleFinish}
+        className="mt-3 w-full"
+      >
+        <CheckCircle2 className="h-4 w-4" />
+        Finalizar e salvar no histórico
+      </Button>
+    </div>
+  ) : null;
+
   return (
-    <div className="mx-auto max-w-xl px-4 pt-2 pb-[calc(15rem+env(safe-area-inset-bottom,0px))] safe-top">
-      {/* Cabeçalho + Barra de Progresso */}
-      <header className="mb-4 space-y-3">
+    <div className="mx-auto w-full max-w-6xl pt-2 pb-workout-safe safe-top safe-x lg:pt-6">
+      {/* Cabeçalho */}
+      <header className="mb-4 space-y-3 lg:mb-6">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2.5">
             <Button
@@ -147,7 +188,7 @@ export function ActiveWorkoutPage() {
               <p className="text-[11px] font-extrabold uppercase tracking-wide text-[var(--accent)]">
                 Modo Treino
               </p>
-              <h1 className="truncate text-lg font-extrabold text-[var(--text-primary)]">
+              <h1 className="fluid-page-title truncate font-extrabold text-[var(--text-primary)]">
                 {workout.name}
               </h1>
             </div>
@@ -176,101 +217,100 @@ export function ActiveWorkoutPage() {
           </div>
         </div>
 
-        {/* Barra de progresso do treino */}
-        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
-          <div className="mb-1.5 flex items-center justify-between text-xs font-bold">
-            <span className="text-[var(--text-secondary)]">
-              {completedCount} de {totalCount} exercícios concluídos
-            </span>
-            <span className="text-[var(--accent)]">{progressPct}%</span>
-          </div>
-          <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-surface-muted)]">
-            <div
-              className="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
-              style={{ width: `${progressPct}%` }}
-            />
-          </div>
-        </div>
+        {/* No Mobile exibe barra de progresso e conclusão no topo */}
+        {!layout.isDesktop && (
+          <>
+            {progressCard}
+            {completionBanner}
+          </>
+        )}
       </header>
 
-      {/* Banner de conclusão 100% */}
-      {allDone && (
-        <div className="mb-4 rounded-2xl border border-emerald-500/50 bg-emerald-500/15 p-4 text-center">
-          <Trophy className="mx-auto h-8 w-8 text-emerald-600 dark:text-emerald-400" />
-          <h2 className="mt-2 text-base font-extrabold text-[var(--text-primary)]">
-            Treino concluído! Excelente trabalho!
-          </h2>
-          <p className="mt-1 text-xs text-[var(--text-secondary)]">
-            Cada treino completado com boa postura constrói confiança e resultado.
-          </p>
-          <Button
-            variant="primary"
-            size="md"
-            haptic
-            onClick={handleFinish}
-            className="mt-3 w-full"
-          >
-            <CheckCircle2 className="h-4 w-4" />
-            Finalizar e salvar no histórico
-          </Button>
-        </div>
-      )}
-
-      {/* Checklist Ativo */}
-      <section aria-label="Checklist de exercícios" className="space-y-3">
-        {workout.items.map((item, idx) => {
-          const effectiveExId = substitutedMap[item.id] ?? item.exerciseId;
-          const ex = SEED_EXERCISES_BY_ID[effectiveExId];
-          if (!ex) return null;
-          const isCompleted = completedIds.includes(item.id);
-          const doneSets = completedSetsMap[item.id] ?? (isCompleted ? item.sets : 0);
-          return (
-            <ActiveExerciseRow
-              key={item.id}
-              item={item}
-              exercise={ex}
-              isSubstituted={Boolean(substitutedMap[item.id])}
-              index={idx}
-              completed={isCompleted}
-              completedSets={doneSets}
-              savedWeight={exerciseWeights[ex.id] ?? ''}
-              onWeightChange={(val) => setExerciseWeight(ex.id, val)}
-              onToggleSet={(setIdx) => {
-                const incremented = toggleSetForItem(item.id, setIdx, item.sets);
-                if (incremented) {
+      {/* Área principal: 2 colunas no Desktop (Checklist + Painel sticky de Cronômetro); 1 coluna no iPhone */}
+      <div className="lg:grid lg:grid-cols-12 lg:items-start lg:gap-6">
+        {/* Checklist Ativo */}
+        <section
+          aria-label="Checklist de exercícios"
+          className="space-y-3 lg:col-span-7 xl:col-span-8"
+        >
+          {workout.items.map((item, idx) => {
+            const effectiveExId = substitutedMap[item.id] ?? item.exerciseId;
+            const ex = SEED_EXERCISES_BY_ID[effectiveExId];
+            if (!ex) return null;
+            const isCompleted = completedIds.includes(item.id);
+            const doneSets = completedSetsMap[item.id] ?? (isCompleted ? item.sets : 0);
+            return (
+              <ActiveExerciseRow
+                key={item.id}
+                item={item}
+                exercise={ex}
+                isSubstituted={Boolean(substitutedMap[item.id])}
+                index={idx}
+                completed={isCompleted}
+                completedSets={doneSets}
+                savedWeight={exerciseWeights[ex.id] ?? ''}
+                onWeightChange={(val) => setExerciseWeight(ex.id, val)}
+                onToggleSet={(setIdx) => {
+                  const incremented = toggleSetForItem(item.id, setIdx, item.sets);
+                  if (incremented) {
+                    unlockAudioContext();
+                  }
+                }}
+                onToggleComplete={() => {
+                  const newlyDone = toggleCompletedItem(item.id, item.sets);
+                  if (newlyDone) {
+                    unlockAudioContext();
+                  }
+                }}
+                onExpandExecution={() => setExpandedExercise(ex)}
+                onOpenSubstitutes={() => setSubTarget({ itemId: item.id, exercise: ex })}
+                onStartRest={(sec) => {
                   unlockAudioContext();
-                }
-              }}
-              onToggleComplete={() => {
-                const newlyDone = toggleCompletedItem(item.id, item.sets);
-                if (newlyDone) {
-                  unlockAudioContext();
-                }
-              }}
-              onExpandExecution={() => setExpandedExercise(ex)}
-              onOpenSubstitutes={() => setSubTarget({ itemId: item.id, exercise: ex })}
-              onStartRest={(sec) => {
-                unlockAudioContext();
-                startRestTimer(sec);
-              }}
-            />
-          );
-        })}
-      </section>
+                  startRestTimer(sec);
+                }}
+              />
+            );
+          })}
 
-      {/* Botão discreto para encerrar treino a qualquer momento */}
-      {!allDone && (
-        <div className="mt-5 text-center">
-          <Button variant="outline" size="md" onClick={handleFinish} className="w-full">
-            Encerrar sessão de treino
-          </Button>
-        </div>
-      )}
+          {!layout.isDesktop && !allDone && (
+            <div className="pt-2 text-center">
+              <Button variant="outline" size="md" onClick={handleFinish} className="w-full">
+                Encerrar sessão de treino
+              </Button>
+            </div>
+          )}
+        </section>
 
-      {/* Cronômetro de Descanso Dockado (acima da barra inferior) */}
-      <div className="fixed inset-x-0 bottom-[calc(4.4rem+env(safe-area-inset-bottom,0px))] z-30 mx-auto max-w-xl px-3">
-        <RestTimerBar />
+        {/* Painel lateral fixo exclusivo Desktop (Progresso + Cronômetro + Ação de encerrar) */}
+        {layout.isDesktop && (
+          <aside className="sticky top-6 space-y-4 lg:col-span-5 xl:col-span-4">
+            {progressCard}
+            <RestTimerBar />
+            {completionBanner ?? (
+              <Button variant="outline" size="md" onClick={handleFinish} className="w-full">
+                Encerrar sessão de treino
+              </Button>
+            )}
+          </aside>
+        )}
       </div>
+
+      {/* Cronômetro de Descanso Dockado exclusivamente no Mobile (acima da BottomNav e respeitando safe-areas) */}
+      {!layout.isDesktop && !layout.keyboardOpen && (
+        <div
+          className={`fixed inset-x-0 z-30 mx-auto max-w-2xl px-3 ${
+            layout.isCompactLandscape
+              ? 'bottom-[calc(3.6rem+env(safe-area-inset-bottom,0px))]'
+              : 'bottom-[calc(4.4rem+env(safe-area-inset-bottom,0px))]'
+          }`}
+          style={{
+            paddingLeft: 'max(0.75rem, env(safe-area-inset-left, 0px))',
+            paddingRight: 'max(0.75rem, env(safe-area-inset-right, 0px))',
+          }}
+        >
+          <RestTimerBar />
+        </div>
+      )}
 
       {/* Bottom Sheet de Execução Completa em 1 toque (Player iOS + Guia 5s) */}
       <BottomSheet
@@ -278,6 +318,7 @@ export function ActiveWorkoutPage() {
         onClose={() => setExpandedExercise(null)}
         title={expandedExercise?.name ?? ''}
         subtitle={expandedExercise?.primaryMuscle}
+        size="lg"
       >
         {expandedExercise && (
           <div className="space-y-4">

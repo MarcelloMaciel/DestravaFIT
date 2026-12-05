@@ -48,7 +48,7 @@ export function ExerciseDetailPage() {
 
   if (!exercise) {
     return (
-      <div className="mx-auto max-w-xl px-4 py-12 text-center safe-top">
+      <div className="mx-auto w-full max-w-3xl py-12 text-center safe-top safe-x">
         <h1 className="text-xl font-bold text-[var(--text-primary)]">
           Exercício não encontrado
         </h1>
@@ -93,9 +93,9 @@ export function ExerciseDetailPage() {
   };
 
   return (
-    <div className="mx-auto max-w-xl px-4 pt-2 pb-nav-safe safe-top">
+    <div className="mx-auto w-full max-w-6xl pt-2 pb-nav-safe safe-top safe-x lg:pt-6">
       {/* 1. CABEÇALHO COMPACTO (acima da dobra) */}
-      <header className="mb-3 flex items-start gap-2.5">
+      <header className="mb-4 flex items-start gap-2.5 lg:mb-6 lg:gap-3.5">
         <Button
           variant="outline"
           size="icon"
@@ -107,10 +107,10 @@ export function ExerciseDetailPage() {
         </Button>
 
         <div className="min-w-0 flex-1">
-          <h1 className="text-xl font-extrabold leading-tight text-[var(--text-primary)]">
+          <h1 className="fluid-page-title font-extrabold leading-tight text-[var(--text-primary)]">
             {exercise.name}
           </h1>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5">
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             <span
               className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-extrabold ${categoryMeta.badgeClass}`}
             >
@@ -150,80 +150,88 @@ export function ExerciseDetailPage() {
         </Button>
       </header>
 
-      {/* 2. PLAYER VISUAL ACIMA DA DOBRA */}
-      <section className="mb-4" aria-label="Demonstração visual do exercício">
-        <ExercisePlayer exercise={exercise} />
-      </section>
+      {/* Layout principal: empilhado no Mobile/iPhone; 2 colunas com Player fixo no Desktop */}
+      <div className="space-y-5 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6 lg:space-y-0">
+        {/* Coluna Esquerda (Desktop: 7/12 sticky): Player Visual + CTA */}
+        <div className="space-y-4 lg:sticky lg:top-6 lg:col-span-7">
+          <section aria-label="Demonstração visual do exercício">
+            <ExercisePlayer exercise={exercise} />
+          </section>
 
-      {/* Feedback rápido ao adicionar em ficha */}
-      {addedFeedback && (
-        <div
-          role="status"
-          className="mb-4 flex items-center gap-2 rounded-2xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-3 text-sm font-bold text-emerald-800 dark:text-emerald-200"
-        >
-          <Check className="h-4 w-4 shrink-0" />
-          <span>{addedFeedback}</span>
+          {/* Feedback rápido ao adicionar em ficha */}
+          {addedFeedback && (
+            <div
+              role="status"
+              className="flex items-center gap-2 rounded-2xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-3 text-sm font-bold text-emerald-800 dark:text-emerald-200"
+            >
+              <Check className="h-4 w-4 shrink-0" />
+              <span>{addedFeedback}</span>
+            </div>
+          )}
+
+          {/* Botão rápido para adicionar em uma ficha */}
+          <div>
+            <Button
+              variant="primary"
+              size="lg"
+              haptic
+              onClick={() => setPickerOpen(true)}
+              className="w-full"
+            >
+              <PlusCircle className="h-5 w-5" />
+              Adicionar à minha ficha de treino
+            </Button>
+          </div>
+
+          {/* Músculos secundários (discreto no desktop abaixo do player) */}
+          {exercise.secondaryMuscles.length > 0 && (
+            <p className="text-center text-xs text-[var(--text-muted)] lg:text-left">
+              Também trabalha: {exercise.secondaryMuscles.join(', ')}.
+            </p>
+          )}
         </div>
-      )}
 
-      {/* Botão rápido para adicionar em uma ficha */}
-      <div className="mb-5">
-        <Button
-          variant="primary"
-          size="lg"
-          haptic
-          onClick={() => setPickerOpen(true)}
-          className="w-full"
-        >
-          <PlusCircle className="h-5 w-5" />
-          Adicionar à minha ficha de treino
-        </Button>
+        {/* Coluna Direita (Desktop: 5/12): Guia Rápido + Substitutos Inteligentes */}
+        <div className="space-y-5 lg:col-span-5">
+          {/* 3. GUIA RÁPIDO DE EXECUÇÃO (Escaneável em 5 segundos) */}
+          <ExecutionGuide exercise={exercise} />
+
+          {/* 4. SUBSTITUTOS INTELIGENTES (Dor real na academia: aparelho ocupado!) */}
+          {substitutes.length > 0 && (
+            <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+              <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wide text-[var(--accent)]">
+                <ArrowRightLeft className="h-4 w-4 shrink-0" />
+                <h3>Aparelho ocupado? Substitutos similares</h3>
+              </div>
+              <div className="mt-3 space-y-2">
+                {substitutes.map((sub) => (
+                  <Link
+                    key={sub.id}
+                    to={`/exercicio/${sub.slug}`}
+                    className="flex min-h-[58px] items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] p-2 transition-colors hover:border-[var(--accent)]"
+                  >
+                    <img
+                      src={resolveMediaUrl(sub.thumbnailUrl)}
+                      alt={sub.name}
+                      loading="lazy"
+                      className="aspect-[4/3] w-14 shrink-0 rounded-lg object-cover"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-bold text-[var(--text-primary)]">
+                        {sub.name}
+                      </p>
+                      <p className="text-xs text-[var(--text-muted)]">
+                        {EQUIPMENT_META[sub.equipment].label} · {sub.primaryMuscle}
+                      </p>
+                    </div>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
       </div>
-
-      {/* 3. GUIA RÁPIDO DE EXECUÇÃO (Escaneável em 5 segundos) */}
-      <ExecutionGuide exercise={exercise} />
-
-      {/* 4. SUBSTITUTOS INTELIGENTES (Dor real na academia: aparelho ocupado!) */}
-      {substitutes.length > 0 && (
-        <section className="mt-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-          <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wide text-[var(--accent)]">
-            <ArrowRightLeft className="h-4 w-4 shrink-0" />
-            <h3>Aparelho ocupado? Substitutos similares</h3>
-          </div>
-          <div className="mt-3 space-y-2">
-            {substitutes.map((sub) => (
-              <Link
-                key={sub.id}
-                to={`/exercicio/${sub.slug}`}
-                className="flex min-h-[58px] items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] p-2 transition-colors hover:border-[var(--accent)]"
-              >
-                <img
-                  src={resolveMediaUrl(sub.thumbnailUrl)}
-                  alt={sub.name}
-                  loading="lazy"
-                  className="aspect-[4/3] w-14 shrink-0 rounded-lg object-cover"
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-bold text-[var(--text-primary)]">
-                    {sub.name}
-                  </p>
-                  <p className="text-xs text-[var(--text-muted)]">
-                    {EQUIPMENT_META[sub.equipment].label} · {sub.primaryMuscle}
-                  </p>
-                </div>
-                <ChevronRight className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Músculos secundários (discreto no fim) */}
-      {exercise.secondaryMuscles.length > 0 && (
-        <p className="mt-4 text-center text-xs text-[var(--text-muted)]">
-          Também trabalha: {exercise.secondaryMuscles.join(', ')}.
-        </p>
-      )}
 
       {/* Bottom Sheet: escolher ou criar ficha */}
       <BottomSheet

@@ -399,7 +399,7 @@ export function PlanDayCard({
                                   item.reps,
                                 );
                               }}
-                              className={`h-8 min-w-[32px] rounded-lg border px-1.5 text-[11px] font-extrabold cursor-pointer ${
+                              className={`min-h-[38px] min-w-[38px] rounded-lg border px-2 text-xs font-extrabold cursor-pointer ${
                                 done
                                   ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-contrast)]'
                                   : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
@@ -411,7 +411,7 @@ export function PlanDayCard({
                         })}
 
                       {onUpdateActualReps && (
-                        <label className="ml-1 flex items-center gap-1 text-[11px] text-[var(--text-muted)]">
+                        <label className="ml-1 flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
                           <span>Reps:</span>
                           <input
                             type="text"
@@ -425,7 +425,7 @@ export function PlanDayCard({
                                 item.sets,
                               )
                             }
-                            className="h-8 w-16 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 text-center text-xs font-bold text-[var(--text-primary)]"
+                            className="min-h-[38px] w-20 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-center text-xs font-bold text-[var(--text-primary)]"
                           />
                         </label>
                       )}
@@ -439,7 +439,7 @@ export function PlanDayCard({
                             void triggerHapticTap();
                             onSubstituteItem(workout.id, item.id, ex.id);
                           }}
-                          className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-[11px] font-bold text-[var(--text-secondary)] hover:border-[var(--accent)] cursor-pointer"
+                          className="inline-flex min-h-[40px] items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-bold text-[var(--text-secondary)] hover:border-[var(--accent)] cursor-pointer"
                         >
                           <ArrowRightLeft className="h-3.5 w-3.5 text-[var(--accent)]" />
                           Substituir
@@ -447,7 +447,7 @@ export function PlanDayCard({
                       )}
                       <Link
                         to={`/exercicio/${ex.slug}`}
-                        className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-[11px] font-bold text-[var(--accent)] hover:border-[var(--accent)]"
+                        className="inline-flex min-h-[40px] items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-bold text-[var(--accent)] hover:border-[var(--accent)]"
                       >
                         <ExternalLink className="h-3.5 w-3.5" />
                         Vídeo

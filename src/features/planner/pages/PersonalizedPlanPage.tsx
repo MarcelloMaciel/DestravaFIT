@@ -351,15 +351,15 @@ export function PersonalizedPlanPage() {
   }, [subState, activePlan]);
 
   return (
-    <div className="mx-auto max-w-xl px-4 pb-28 pt-5 sm:px-5">
+    <div className="mx-auto w-full max-w-5xl pt-4 pb-nav-safe safe-top safe-x lg:pt-6">
       {/* Cabeçalho */}
-      <header className="mb-5 flex items-start justify-between gap-3">
-        <div>
+      <header className="mb-5 flex flex-wrap items-start justify-between gap-3 lg:mb-6">
+        <div className="min-w-0 flex-1">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
             Meu Plano Inteligente
           </span>
-          <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-[var(--text-primary)]">
+          <h1 className="fluid-page-title mt-2 font-extrabold tracking-tight text-[var(--text-primary)]">
             {effectiveMode === 'dashboard'
               ? 'Seu Plano Semanal'
               : effectiveMode === 'preview'
@@ -401,14 +401,14 @@ export function PersonalizedPlanPage() {
                 type="button"
                 onClick={() => setStep(s)}
                 aria-label={`Passo ${s}`}
-                className={`h-2.5 flex-1 rounded-full transition-colors ${
+                className={`h-2.5 flex-1 rounded-full transition-colors cursor-pointer ${
                   s <= step
                     ? 'bg-[var(--accent)]'
                     : 'bg-slate-200 dark:bg-slate-800'
                 }`}
               />
             ))}
-            <span className="ml-1 text-xs font-bold text-[var(--text-muted)]">
+            <span className="ml-1 shrink-0 text-xs font-bold text-[var(--text-muted)]">
               Passo {step}/4
             </span>
           </div>
@@ -425,7 +425,7 @@ export function PersonalizedPlanPage() {
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 gap-2.5">
+              <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 lg:gap-3">
                 {ORDERED_GOALS.map((goalKey) => {
                   const meta = PLAN_GOAL_META[goalKey];
                   const selected = profile.goal === goalKey;
@@ -668,7 +668,7 @@ export function PersonalizedPlanPage() {
                 <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
                   Preferência de exercícios
                 </p>
-                <div className="grid grid-cols-1 gap-2">
+                <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
                   {(Object.keys(EQUIPMENT_ACCESS_META) as EquipmentAccess[]).map((eqKey) => {
                     const meta = EQUIPMENT_ACCESS_META[eqKey];
                     const selected = profile.equipmentAccess === eqKey;
@@ -767,7 +767,7 @@ export function PersonalizedPlanPage() {
                       <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                         Intensidade do cardio
                       </p>
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                         {(['leve', 'moderado', 'intenso', 'personalizado'] as CardioMode[]).map(
                           (mode) => {
                             const meta = CARDIO_MODE_META[mode];
@@ -932,7 +932,7 @@ export function PersonalizedPlanPage() {
                 <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
                   Algum cuidado articular especial?
                 </p>
-                <div className="grid grid-cols-1 gap-2">
+                <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
                   {(Object.keys(JOINT_PROTECTION_META) as JointProtection[]).map((jKey) => {
                     const meta = JOINT_PROTECTION_META[jKey];
                     const selected = profile.jointProtection === jKey;
@@ -976,7 +976,7 @@ export function PersonalizedPlanPage() {
               {/* Resumo antes de gerar */}
               <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] p-4 text-xs text-[var(--text-secondary)]">
                 <p className="font-extrabold text-[var(--text-primary)]">Resumo configurado</p>
-                <div className="mt-2 grid grid-cols-2 gap-1.5">
+                <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-3">
                   <span>• Objetivo: {PLAN_GOAL_META[profile.goal].shortLabel}</span>
                   <span>• Frequência: {profile.daysPerWeek}x/semana</span>
                   <span>• Tempo: {profile.sessionMinutes} min/treino</span>
@@ -1013,7 +1013,7 @@ export function PersonalizedPlanPage() {
       {(effectiveMode === 'preview' || effectiveMode === 'dashboard') && activePlan && (
         <div className="space-y-5">
           {/* Card Principal do Plano */}
-          <section className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-sm">
+          <section className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-sm lg:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
                 <Target className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1025,7 +1025,7 @@ export function PersonalizedPlanPage() {
               </span>
             </div>
 
-            <h2 className="mt-2.5 text-xl font-extrabold text-[var(--text-primary)]">
+            <h2 className="mt-2.5 text-xl font-extrabold text-[var(--text-primary)] lg:text-2xl">
               {activePlan.title}
             </h2>
             <p className="mt-1 text-sm text-[var(--text-secondary)]">{activePlan.summary}</p>
@@ -1050,7 +1050,7 @@ export function PersonalizedPlanPage() {
             </div>
 
             {/* Notas estratégicas */}
-            <ul className="mt-3 space-y-1.5 border-t border-[var(--border-subtle)] pt-3">
+            <ul className="mt-3 grid grid-cols-1 gap-1.5 border-t border-[var(--border-subtle)] pt-3 md:grid-cols-2">
               {activePlan.strategyNotes.map((note) => (
                 <li
                   key={note}
@@ -1182,7 +1182,7 @@ export function PersonalizedPlanPage() {
           )}
 
           {/* Agenda Semanal Sugerida + Reorganização */}
-          <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+          <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 lg:p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Calendar className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
@@ -1209,40 +1209,42 @@ export function PersonalizedPlanPage() {
                 <button
                   type="button"
                   onClick={() => setSwapSourceSlotIdx(null)}
-                  className="font-bold underline"
+                  className="font-bold underline cursor-pointer"
                 >
                   Cancelar
                 </button>
               </div>
             )}
 
-            <div className="mt-3 grid grid-cols-7 gap-1.5">
-              {activePlan.weeklySchedule.map((slot, idx) => {
-                const isWorkout = slot.workoutIndex !== null;
-                const isSwapSelected = swapSourceSlotIdx === idx;
-                return (
-                  <button
-                    key={slot.dayLabel}
-                    type="button"
-                    onClick={() => handleSlotClick(idx, effectiveMode === 'preview')}
-                    aria-label={`Dia ${slot.fullDayLabel ?? slot.dayLabel}: ${slot.label}`}
-                    className={`flex min-h-[72px] flex-col items-center justify-center rounded-xl border p-1.5 text-center transition-all cursor-pointer ${
-                      isSwapSelected
-                        ? 'border-amber-500 bg-amber-500/15 ring-2 ring-amber-500/30'
-                        : isWorkout
-                          ? 'border-emerald-500/30 bg-emerald-500/10 text-[var(--text-primary)] hover:border-emerald-500'
-                          : 'border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] text-[var(--text-muted)] hover:border-slate-300 dark:hover:border-slate-700'
-                    }`}
-                  >
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider">
-                      {slot.dayLabel}
-                    </span>
-                    <span className="mt-1 line-clamp-2 text-[10px] font-semibold leading-tight">
-                      {isWorkout ? slot.label.replace(/^Treino [A-E]\s*[—-]\s*/i, '') : 'Descanso'}
-                    </span>
-                  </button>
-                );
-              })}
+            <div className="no-scrollbar mt-3 overflow-x-auto pb-0.5">
+              <div className="grid min-w-[300px] grid-cols-7 gap-1 sm:gap-2">
+                {activePlan.weeklySchedule.map((slot, idx) => {
+                  const isWorkout = slot.workoutIndex !== null;
+                  const isSwapSelected = swapSourceSlotIdx === idx;
+                  return (
+                    <button
+                      key={slot.dayLabel}
+                      type="button"
+                      onClick={() => handleSlotClick(idx, effectiveMode === 'preview')}
+                      aria-label={`Dia ${slot.fullDayLabel ?? slot.dayLabel}: ${slot.label}`}
+                      className={`flex min-h-[72px] flex-col items-center justify-center rounded-xl border p-1.5 text-center transition-all cursor-pointer sm:min-h-[82px] sm:p-2 ${
+                        isSwapSelected
+                          ? 'border-amber-500 bg-amber-500/15 ring-2 ring-amber-500/30'
+                          : isWorkout
+                            ? 'border-emerald-500/30 bg-emerald-500/10 text-[var(--text-primary)] hover:border-emerald-500'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] text-[var(--text-muted)] hover:border-slate-300 dark:hover:border-slate-700'
+                      }`}
+                    >
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider sm:text-xs">
+                        {slot.dayLabel}
+                      </span>
+                      <span className="mt-1 line-clamp-2 text-[10px] font-semibold leading-tight sm:text-xs">
+                        {isWorkout ? slot.label.replace(/^Treino [A-E]\s*[—-]\s*/i, '') : 'Descanso'}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </section>
 
@@ -1253,7 +1255,7 @@ export function PersonalizedPlanPage() {
               <button
                 type="button"
                 onClick={() => setCompletedToast(null)}
-                className="font-bold underline"
+                className="font-bold underline cursor-pointer"
               >
                 Fechar
               </button>
@@ -1262,7 +1264,7 @@ export function PersonalizedPlanPage() {
 
           {/* Lista de Cards Diários da Semana */}
           <section className="space-y-3" aria-label="Treinos da semana">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-base font-extrabold text-[var(--text-primary)]">
                 Treinos da Semana ({orderedWorkoutEntries.length} sessões)
               </h3>
@@ -1271,51 +1273,53 @@ export function PersonalizedPlanPage() {
               </span>
             </div>
 
-            {orderedWorkoutEntries.map((entry, listIdx) => {
-              const workout = activePlan.workouts[entry.workoutIndex];
-              if (!workout) return null;
-              return (
-                <PlanDayCard
-                  key={workout.id}
-                  weekdayLabel={entry.weekdayLabel}
-                  workout={workout}
-                  workoutIndex={entry.workoutIndex}
-                  isPreview={effectiveMode === 'preview'}
-                  defaultExpanded={listIdx === 0}
-                  progressMap={activePlan.planProgress?.[workout.id]}
-                  onStartActiveWorkout={(wk) => {
-                    startSession(wk);
-                    navigate(`/treino/${wk.id}/ativo`);
-                  }}
-                  onEditWorkout={(workoutId) => setEditingWorkoutId(workoutId)}
-                  onRegenerateDay={(wkIdx) => {
-                    void triggerHapticTap();
-                    if (effectiveMode === 'dashboard') {
-                      regeneratePlanDay(wkIdx);
+            <div className="space-y-3">
+              {orderedWorkoutEntries.map((entry, listIdx) => {
+                const workout = activePlan.workouts[entry.workoutIndex];
+                if (!workout) return null;
+                return (
+                  <PlanDayCard
+                    key={workout.id}
+                    weekdayLabel={entry.weekdayLabel}
+                    workout={workout}
+                    workoutIndex={entry.workoutIndex}
+                    isPreview={effectiveMode === 'preview'}
+                    defaultExpanded={listIdx === 0}
+                    progressMap={activePlan.planProgress?.[workout.id]}
+                    onStartActiveWorkout={(wk) => {
+                      startSession(wk);
+                      navigate(`/treino/${wk.id}/ativo`);
+                    }}
+                    onEditWorkout={(workoutId) => setEditingWorkoutId(workoutId)}
+                    onRegenerateDay={(wkIdx) => {
+                      void triggerHapticTap();
+                      if (effectiveMode === 'dashboard') {
+                        regeneratePlanDay(wkIdx);
+                      }
+                    }}
+                    onSubstituteItem={(workoutId, itemId, exerciseId) =>
+                      setSubState({ workoutId, itemId, exerciseId })
                     }
-                  }}
-                  onSubstituteItem={(workoutId, itemId, exerciseId) =>
-                    setSubState({ workoutId, itemId, exerciseId })
-                  }
-                  onToggleItemCompleted={togglePlanItemCompleted}
-                  onToggleSetCompleted={togglePlanSetCompleted}
-                  onUpdateActualReps={updatePlanItemActualReps}
-                  onUpdateCardio={updatePlanDayCardio}
-                  onCompleteDayToHistory={(workoutId) => {
-                    completePlanDayToHistory(workoutId);
-                    setCompletedToast(
-                      `${workout.name} registrado no seu histórico de treinos concluídos!`,
-                    );
-                  }}
-                />
-              );
-            })}
+                    onToggleItemCompleted={togglePlanItemCompleted}
+                    onToggleSetCompleted={togglePlanSetCompleted}
+                    onUpdateActualReps={updatePlanItemActualReps}
+                    onUpdateCardio={updatePlanDayCardio}
+                    onCompleteDayToHistory={(workoutId) => {
+                      completePlanDayToHistory(workoutId);
+                      setCompletedToast(
+                        `${workout.name} registrado no seu histórico de treinos concluídos!`,
+                      );
+                    }}
+                  />
+                );
+              })}
+            </div>
           </section>
 
           {/* Histórico de Treinos Concluídos */}
           {effectiveMode === 'dashboard' && (
             <section
-              className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4"
+              className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 lg:p-5"
               aria-label="Histórico de treinos concluídos"
             >
               <div className="flex items-center justify-between gap-2">
@@ -1336,7 +1340,7 @@ export function PersonalizedPlanPage() {
                   <strong>Concluir sessão</strong> ou execute pelo modo guiado!
                 </p>
               ) : (
-                <ul className="mt-3 space-y-2">
+                <ul className="mt-3 grid grid-cols-1 gap-2 md:grid-cols-2">
                   {workoutHistory.slice(0, 6).map((record) => {
                     const dateLabel = new Date(record.completedAt).toLocaleDateString('pt-BR', {
                       day: '2-digit',

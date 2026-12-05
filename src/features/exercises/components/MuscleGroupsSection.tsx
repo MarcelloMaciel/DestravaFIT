@@ -100,7 +100,7 @@ export function MuscleGroupsSection({
       </div>
 
       {/* Cards das 4 categorias musculares */}
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4 lg:gap-3.5">
         {EXERCISE_CATEGORIES.map((cat) => {
           const meta = EXERCISE_CATEGORY_META[cat];
           const count = countsByCategory[cat];
@@ -109,7 +109,7 @@ export function MuscleGroupsSection({
           return (
             <article
               key={cat}
-              className={`flex flex-col justify-between rounded-2xl border p-3.5 transition-all ${
+              className={`flex flex-col justify-between rounded-2xl border p-3.5 transition-all lg:p-4 ${
                 isSelected
                   ? 'border-[var(--accent)] bg-[var(--accent)]/8 ring-2 ring-[var(--accent)]/25 shadow-sm'
                   : `border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xs ${meta.surfaceAccentClass}`
@@ -162,15 +162,15 @@ export function MuscleGroupsSection({
                   void triggerHapticTap();
                   onSelectCategory(isSelected ? null : cat, !isSelected);
                 }}
-                className={`mt-3 flex min-h-[42px] w-full items-center justify-between rounded-xl px-3 text-xs font-extrabold transition-colors cursor-pointer ${
+                className={`mt-3 flex min-h-[44px] w-full items-center justify-between rounded-xl px-3 text-xs font-extrabold transition-colors cursor-pointer ${
                   isSelected
                     ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
                     : 'bg-[var(--bg-surface-muted)] text-[var(--text-primary)] hover:bg-[var(--accent)] hover:text-[var(--accent-contrast)]'
                 }`}
               >
-                <span>
+                <span className="truncate">
                   {isSelected
-                    ? `Selecionado (${count} exercícios)`
+                    ? `Selecionado (${count})`
                     : `Acessar exercícios ${meta.code}`}
                 </span>
                 <ChevronRight className="h-4 w-4 shrink-0" />
@@ -212,7 +212,7 @@ export function MuscleGroupsSection({
             Toque em um músculo específico abaixo para filtrar somente os exercícios voltados a ele:
           </p>
 
-          <div className="mt-2.5 space-y-2">
+          <div className="mt-2.5 grid grid-cols-1 gap-2 md:grid-cols-2">
             {activeCategoryMeta.muscles.map((muscle) => {
               const activeMuscle = selectedSpecificMuscle === muscle.id;
               const muscleExerciseCount = exercises.filter(

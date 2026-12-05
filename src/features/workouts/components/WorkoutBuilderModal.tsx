@@ -83,6 +83,7 @@ export function WorkoutBuilderModal({
       onClose={handleClose}
       title={activeWorkout ? 'Editar ficha de treino' : 'Nova ficha de treino'}
       subtitle="Monte sua sequência (Treino A, B, C) escolhendo exercícios do catálogo"
+      size="lg"
       footer={
         <div className="flex gap-2">
           <Button variant="outline" size="md" onClick={handleClose} className="flex-1">
@@ -102,7 +103,7 @@ export function WorkoutBuilderModal({
     >
       <div className="space-y-4">
         {/* Nome e descrição */}
-        <div className="space-y-2.5">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           <div>
             <label
               htmlFor="workout-name-input"
@@ -143,7 +144,7 @@ export function WorkoutBuilderModal({
                 }
               }}
               placeholder="Ex.: Segunda e quinta · foco em postura"
-              className="min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 text-[16px] text-[var(--text-primary)]"
+              className="min-h-[46px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 text-[16px] text-[var(--text-primary)]"
             />
           </div>
         </div>
