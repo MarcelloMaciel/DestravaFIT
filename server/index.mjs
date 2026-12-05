@@ -61,6 +61,16 @@ const server = http.createServer((req, res) => {
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    const isHttps =
+      req.headers['x-forwarded-proto'] === 'https' ||
+      Boolean(req.socket && 'encrypted' in req.socket && req.socket.encrypted);
+    if (isHttps) {
+      res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
+    res.setHeader(
+      'Content-Security-Policy',
+      "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+    );
 
     // Suporte obrigatório a HTTP 206 Partial Content (Safari/iOS exige Range Requests para reproduzir vídeos MP4)
     if (rangeHeader && /^bytes=\d*-\d*$/i.test(rangeHeader.trim())) {

@@ -8,6 +8,7 @@ import type {
   UserActivityEntry,
 } from '@/domain/models/user';
 import {
+  CompletedWorkoutRecordSchema,
   WorkoutSchema,
   type ActiveWorkoutSession,
   type CardioPrescription,
@@ -36,6 +37,7 @@ import {
   regenerateSinglePlanDay,
   type GeneratedPlan,
 } from '@/features/planner/planGenerator';
+import { stripPrototypeKeys } from '@/shared/utils/sanitize';
 
 const STORAGE_KEY_TIMER = 'destravafit.rest_timer.v1';
 
@@ -1193,32 +1195,74 @@ export const useWorkoutStore = create<WorkoutStore>((set, get) => {
 
     importBackupJson: (rawJson) => {
       try {
-        const parsed = JSON.parse(rawJson) as Partial<BackupPayload>;
-        if (!parsed || typeof parsed !== 'object') {
+        if (typeof rawJson !== 'string' || rawJson.length > 2_000_000) {
+          return { ok: false, message: 'Arquivo de backup excede o limite seguro (2 MB).' };
+        }
+        const parsedRaw = JSON.parse(rawJson);
+        if (!parsedRaw || typeof parsedRaw !== 'object' || Array.isArray(parsedRaw)) {
           return { ok: false, message: 'Arquivo JSON inválido.' };
         }
+        const parsed = stripPrototypeKeys(parsedRaw) as Partial<BackupPayload>;
 
         const validWorkouts: Workout[] = Array.isArray(parsed.userWorkouts)
           ? parsed.userWorkouts
+              .slice(0, 60)
               .map((w) => WorkoutSchema.safeParse(w))
               .filter((r) => r.success)
               .map((r) => ({ ...r.data, id: createId('wk'), isTemplate: false }))
           : get().userWorkouts;
 
         const validFavorites = Array.isArray(parsed.favoriteExerciseIds)
-          ? parsed.favoriteExerciseIds.filter((id): id is string => typeof id === 'string')
+          ? Array.from(
+              new Set(
+                parsed.favoriteExerciseIds
+                  .filter(
+                    (id): id is string =>
+                      typeof id === 'string' && id.trim().length > 0 && id.length <= 120,
+                  )
+                  .slice(0, 200),
+              ),
+            )
           : get().favoriteExerciseIds;
 
-        const validWeights =
-          parsed.exerciseWeights && typeof parsed.exerciseWeights === 'object'
-            ? parsed.exerciseWeights
-            : get().exerciseWeights;
+        let validWeights: Record<string, string> = get().exerciseWeights;
+        if (
+          parsed.exerciseWeights &&
+          typeof parsed.exerciseWeights === 'object' &&
+          !Array.isArray(parsed.exerciseWeights)
+        ) {
+          const safeWeights: Record<string, string> = {};
+          for (const [k, v] of Object.entries(parsed.exerciseWeights).slice(0, 200)) {
+            if (
+              k.length > 0 &&
+              k.length <= 80 &&
+              typeof v === 'string' &&
+              v.trim().length > 0
+            ) {
+              safeWeights[k] = v.trim().slice(0, 24);
+            }
+          }
+          validWeights = safeWeights;
+        }
 
-        const validHistory = Array.isArray(parsed.workoutHistory)
-          ? parsed.workoutHistory.map((h) => ({ ...h, id: createId('hist') }))
+        const validHistory: CompletedWorkoutRecord[] = Array.isArray(parsed.workoutHistory)
+          ? parsed.workoutHistory
+              .slice(0, 200)
+              .map((h) => CompletedWorkoutRecordSchema.safeParse(h))
+              .filter((r) => r.success)
+              .map((r) => ({ ...r.data, id: createId('hist') }))
           : get().workoutHistory;
 
-        const validPlan = parsed.savedPlan ?? get().savedPlan;
+        const rawPlan = parsed.savedPlan;
+        const validPlan =
+          rawPlan &&
+          typeof rawPlan === 'object' &&
+          typeof rawPlan.id === 'string' &&
+          typeof rawPlan.title === 'string' &&
+          Array.isArray(rawPlan.workouts) &&
+          Array.isArray(rawPlan.weeklySchedule)
+            ? rawPlan
+            : get().savedPlan;
 
         set({
           userWorkouts: validWorkouts,

@@ -76,6 +76,15 @@ export function MyWorkoutsPage() {
   };
 
   const handleImportFile = async (file: File) => {
+    const MAX_BACKUP_BYTES = 2 * 1024 * 1024; // 2 MB
+    if (file.size > MAX_BACKUP_BYTES) {
+      setBackupFeedback('O arquivo de backup excede o limite máximo de 2 MB.');
+      return;
+    }
+    if (!file.name.toLowerCase().endsWith('.json') && file.type && file.type !== 'application/json') {
+      setBackupFeedback('Selecione um arquivo de backup válido no formato .json.');
+      return;
+    }
     const text = await file.text();
     const res = importBackupJson(text);
     setBackupFeedback(res.message);

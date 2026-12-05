@@ -79,6 +79,7 @@ const FILE_NOTES = {
   'supabase/migrations/004_categories_and_30_exercises.sql': 'Categorias PUSH/PULL/LEGS/CORE, músculos específicos e +30 exercícios (total 90)',
   'supabase/migrations/005_user_accounts_and_rls.sql': 'Contas individuais, perfis, planos, históricos, favoritos, cargas e RLS forçada (`auth.uid()`)',
   'supabase/migrations/006_user_workouts_production_fix.sql': 'Tabela `user_workouts` com IDs textuais `(user_id, id)` e RLS forçada para produção',
+  'supabase/migrations/007_security_hardening_rls.sql': 'Hardening SQL: `search_path` fixo, `REVOKE anon` (menor privilégio) e PK composta `(user_id, id)` em `workout_history`',
   'src/main.tsx': 'Entrada React + registro do Service Worker PWA',
   'src/vite-env.d.ts': 'Tipagens globais Vite/PWA e import.meta.env',
   'src/app/App.tsx': 'Roteamento público/privado, restauração de sessão real, migração legada e aviso 1º acesso',
@@ -150,6 +151,7 @@ const FILE_NOTES = {
   'src/shared/platform/nativeBridge.ts': 'Ponte transparente Web <-> Capacitor (Haptics, StatusBar, WakeLock)',
   'src/shared/platform/supabaseClient.ts': 'Cliente Supabase lazy e resolução de URL CDN',
   'src/shared/utils/audioBeep.ts': 'Alerta sonoro leve via Web Audio API no fim do descanso',
+  'src/shared/utils/sanitize.ts': 'Sanitização defensiva de SVG e proteção contra Prototype Pollution em backups JSON',
   'src/shared/utils/textNormalize.ts': 'Normalização sem acentos e distância de edição (busca fuzzy)',
   'src/styles/index.css': 'Tokens Tailwind CSS v4, tipografia fluida, animações sutis e safe-areas iOS',
   'src/test/appFlow.test.tsx': 'Testes ponta a ponta dos fluxos principais, catálogo e wizard',
@@ -159,6 +161,7 @@ const FILE_NOTES = {
   'src/test/exerciseSearch.test.ts': 'Testes de busca popular, fuzzy, categorias e músculos específicos',
   'src/test/planGenerator.test.ts': 'Testes dos 90 exercícios, planos por foco, substitutos e backup',
   'src/test/responsiveLayout.test.tsx': 'Testes responsivos (Desktop grande, notebook, iPhone pequeno/grande, Mobile Drawer, Safari/iOS e resize)',
+  'src/test/securityAudit.test.ts': 'Suíte de segurança: XSS, Prototype Pollution, CORS/CSRF, Rate Limiting, SQLi, Mass Assignment e IDOR',
   'src/test/setup.ts': 'Setup Vitest + jsdom e mocks de mídia',
   'src/test/workoutStore.test.ts': 'Testes de fichas, checklist, cache por usuário e cronômetro em background',
 };

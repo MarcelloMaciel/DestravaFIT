@@ -3,6 +3,12 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 export interface DestravaApiOptions {
   dbPath?: string;
   exposeDevResetToken?: boolean;
+  rateLimit?: boolean;
+  loginMaxAttempts?: number;
+  registerMaxAttempts?: number;
+  resetMaxAttempts?: number;
+  rateWindowMs?: number;
+  corsAllowedOrigins?: string;
 }
 
 export interface DestravaApiInstance {

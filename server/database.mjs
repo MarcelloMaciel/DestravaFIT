@@ -509,9 +509,21 @@ export class DestravaDatabase {
     const nextPriorities = Array.isArray(patch.priorityMuscles)
       ? patch.priorityMuscles.filter((m) => typeof m === 'string').slice(0, 18)
       : current.priorityMuscles;
+    const rawPrefs =
+      patch.preferences && typeof patch.preferences === 'object' ? patch.preferences : {};
     const nextPrefs = {
-      ...current.preferences,
-      ...(patch.preferences && typeof patch.preferences === 'object' ? patch.preferences : {}),
+      theme:
+        rawPrefs.theme === 'light' || rawPrefs.theme === 'dark'
+          ? rawPrefs.theme
+          : current.preferences.theme,
+      restTimerSound:
+        typeof rawPrefs.restTimerSound === 'boolean'
+          ? rawPrefs.restTimerSound
+          : current.preferences.restTimerSound,
+      safetyNoticeAccepted:
+        typeof rawPrefs.safetyNoticeAccepted === 'boolean'
+          ? rawPrefs.safetyNoticeAccepted
+          : current.preferences.safetyNoticeAccepted,
     };
 
     this.db

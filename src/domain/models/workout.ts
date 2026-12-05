@@ -90,26 +90,29 @@ export interface ActiveWorkoutSession {
   substitutedExercises: Record<string, string>;
 }
 
-export interface PerformedExerciseLog {
-  exerciseId: string;
-  exerciseName: string;
-  targetSets?: number;
-  completedSets: number;
-  actualReps?: string;
-  weightUsed?: string;
-}
+export const PerformedExerciseLogSchema = z.object({
+  exerciseId: z.string().min(1).max(120),
+  exerciseName: z.string().min(1).max(160),
+  targetSets: z.number().int().min(1).max(30).optional(),
+  completedSets: z.number().int().min(0).max(30),
+  actualReps: z.string().max(40).optional(),
+  weightUsed: z.string().max(24).optional(),
+});
 
-export interface CompletedWorkoutRecord {
-  id: string;
-  workoutId: string;
-  workoutName: string;
-  completedAt: string;
-  durationMinutes: number;
-  completedCount: number;
-  totalCount: number;
-  /** Registro detalhado dos exercícios, séries, repetições e cargas usadas na sessão */
-  exercisesPerformed?: PerformedExerciseLog[];
-}
+export type PerformedExerciseLog = z.infer<typeof PerformedExerciseLogSchema>;
+
+export const CompletedWorkoutRecordSchema = z.object({
+  id: z.string().min(1).max(120),
+  workoutId: z.string().min(1).max(120),
+  workoutName: z.string().min(1).max(160),
+  completedAt: z.string().min(1).max(64),
+  durationMinutes: z.number().int().min(1).max(600),
+  completedCount: z.number().int().min(0).max(200),
+  totalCount: z.number().int().min(0).max(200),
+  exercisesPerformed: z.array(PerformedExerciseLogSchema).max(60).optional(),
+});
+
+export type CompletedWorkoutRecord = z.infer<typeof CompletedWorkoutRecordSchema>;
 
 export interface RestTimerState {
   durationSeconds: number;

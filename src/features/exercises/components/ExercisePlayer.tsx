@@ -13,6 +13,7 @@ import {
 import type { Exercise } from '@/domain/models/exercise';
 import { Button } from '@/shared/components/Button';
 import { resolveMediaUrl } from '@/shared/platform/supabaseClient';
+import { sanitizeSvgMarkup } from '@/shared/utils/sanitize';
 import {
   ANATOMICAL_MUSCLE_LABELS,
   PERSPECTIVE_META,
@@ -373,7 +374,7 @@ export function ExercisePlayer({ exercise, compact = false }: ExercisePlayerProp
             role="region"
             aria-label={`${PERSPECTIVE_META[activePerspective].label} anatômica de ${exercise.name}`}
             className="flex h-full w-full items-center justify-center bg-[#EEF3F8] [&>svg]:h-full [&>svg]:w-full [&>svg]:object-contain"
-            dangerouslySetInnerHTML={{ __html: interactiveFrame.svg }}
+            dangerouslySetInnerHTML={{ __html: sanitizeSvgMarkup(interactiveFrame.svg) }}
           />
         ) : exercise.mediaType === 'video' && !mediaError ? (
           <video

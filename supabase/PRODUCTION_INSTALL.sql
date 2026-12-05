@@ -24,6 +24,7 @@ $$;
 CREATE OR REPLACE FUNCTION public.handle_updated_at()
 RETURNS TRIGGER
 LANGUAGE plpgsql
+SET search_path = public
 AS $$
 BEGIN
   NEW.updated_at = NOW();
@@ -132,7 +133,7 @@ CREATE INDEX IF NOT EXISTS idx_user_workouts_user_updated
 
 -- 5. HISTÓRICO DE TREINOS CONCLUÍDOS
 CREATE TABLE IF NOT EXISTS public.workout_history (
-  id TEXT PRIMARY KEY,
+  id TEXT NOT NULL CHECK (char_length(trim(id)) BETWEEN 1 AND 120),
   user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   workout_id TEXT NOT NULL,
   workout_name TEXT NOT NULL,
@@ -141,7 +142,8 @@ CREATE TABLE IF NOT EXISTS public.workout_history (
   completed_count INT NOT NULL DEFAULT 0 CHECK (completed_count >= 0),
   total_count INT NOT NULL DEFAULT 0 CHECK (total_count >= 0),
   exercises_performed JSONB NOT NULL DEFAULT '[]'::jsonb,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (user_id, id)
 );
 
 CREATE INDEX IF NOT EXISTS idx_workout_history_user
@@ -178,7 +180,7 @@ CREATE INDEX IF NOT EXISTS idx_user_activity_log_user
   ON public.user_activity_log (user_id, created_at DESC);
 
 -- ============================================================================
--- 9. ROW LEVEL SECURITY (RLS) FORÇADA EM TODAS AS TABELAS
+-- 9. ROW LEVEL SECURITY (RLS) FORÇADA + PRINCÍPIO DO MENOR PRIVILÉGIO
 -- ============================================================================
 ALTER TABLE public.user_profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.user_profiles FORCE ROW LEVEL SECURITY;
@@ -203,6 +205,24 @@ ALTER TABLE public.user_exercise_weights FORCE ROW LEVEL SECURITY;
 
 ALTER TABLE public.user_activity_log ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.user_activity_log FORCE ROW LEVEL SECURITY;
+
+REVOKE ALL ON TABLE public.user_profiles FROM anon;
+REVOKE ALL ON TABLE public.user_plans FROM anon;
+REVOKE ALL ON TABLE public.user_plan_history FROM anon;
+REVOKE ALL ON TABLE public.user_workouts FROM anon;
+REVOKE ALL ON TABLE public.workout_history FROM anon;
+REVOKE ALL ON TABLE public.user_favorites FROM anon;
+REVOKE ALL ON TABLE public.user_exercise_weights FROM anon;
+REVOKE ALL ON TABLE public.user_activity_log FROM anon;
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.user_profiles TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.user_plans TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.user_plan_history TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.user_workouts TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.workout_history TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.user_favorites TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.user_exercise_weights TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.user_activity_log TO authenticated;
 
 DROP POLICY IF EXISTS "user_profiles_own_all" ON public.user_profiles;
 CREATE POLICY "user_profiles_own_all"

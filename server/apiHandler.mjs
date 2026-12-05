@@ -41,46 +41,149 @@ const ChangePasswordBodySchema = z.object({
   newPassword: z.string().min(1, 'Informe a nova senha.'),
 });
 
+const ProfilePatchSchema = z.object({
+  fullName: z.string().trim().min(2).max(120).optional(),
+  fitnessGoal: z.string().trim().min(1).max(64).optional(),
+  experienceLevel: z.enum(['iniciante', 'intermediario', 'avancado']).optional(),
+  priorityMuscles: z.array(z.string().trim().min(1).max(48)).max(18).optional(),
+  preferences: z
+    .object({
+      theme: z.enum(['light', 'dark']).optional(),
+      restTimerSound: z.boolean().optional(),
+      safetyNoticeAccepted: z.boolean().optional(),
+    })
+    .optional(),
+});
+
+const WorkoutItemBodySchema = z.object({
+  id: z.string().min(1).max(120),
+  exerciseId: z.string().min(1).max(120),
+  sets: z.number().int().min(1).max(20),
+  reps: z.string().min(1).max(24),
+  restSeconds: z.number().int().min(15).max(600),
+  notes: z.string().max(220).optional().default(''),
+});
+
 const WorkoutBodySchema = z.object({
   id: z.string().min(1).max(120),
   name: z.string().trim().min(1).max(120),
   description: z.string().max(400).optional().default(''),
   isTemplate: z.boolean().optional().default(false),
-  fromPlanId: z.string().optional(),
+  fromPlanId: z.string().max(120).optional(),
   targetLevel: z.enum(['iniciante', 'intermediario', 'avancado']).optional().default('iniciante'),
-  items: z.array(z.any()),
-  workedMuscles: z.array(z.string()).optional(),
-  cardio: z.any().optional(),
-  estimatedStrengthMinutes: z.number().optional(),
-  estimatedCardioMinutes: z.number().optional(),
-  estimatedTotalMinutes: z.number().optional(),
-  dayRoleKey: z.string().optional(),
-  createdAt: z.string().optional(),
-  updatedAt: z.string().optional(),
+  items: z.array(WorkoutItemBodySchema).max(50),
+  workedMuscles: z.array(z.string().max(48)).max(24).optional(),
+  cardio: z.record(z.string(), z.unknown()).optional(),
+  estimatedStrengthMinutes: z.number().min(0).max(600).optional(),
+  estimatedCardioMinutes: z.number().min(0).max(600).optional(),
+  estimatedTotalMinutes: z.number().min(0).max(600).optional(),
+  dayRoleKey: z.string().max(64).optional(),
+  createdAt: z.string().max(64).optional(),
+  updatedAt: z.string().max(64).optional(),
 });
 
 const HistoryRecordSchema = z.object({
   id: z.string().min(1).max(120),
   workoutId: z.string().min(1).max(120),
   workoutName: z.string().min(1).max(160),
-  completedAt: z.string().min(1),
+  completedAt: z.string().min(1).max(64),
   durationMinutes: z.number().min(1).max(600),
   completedCount: z.number().min(0).max(200),
   totalCount: z.number().min(0).max(200),
   exercisesPerformed: z
     .array(
       z.object({
-        exerciseId: z.string(),
-        exerciseName: z.string(),
-        targetSets: z.number().optional(),
-        completedSets: z.number(),
-        actualReps: z.string().optional(),
-        weightUsed: z.string().optional(),
+        exerciseId: z.string().max(120),
+        exerciseName: z.string().max(160),
+        targetSets: z.number().int().min(1).max(30).optional(),
+        completedSets: z.number().int().min(0).max(30),
+        actualReps: z.string().max(40).optional(),
+        weightUsed: z.string().max(24).optional(),
       }),
     )
+    .max(60)
     .optional()
     .default([]),
 });
+
+const DANGEROUS_JSON_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function stripDangerousKeys(value) {
+  if (Array.isArray(value)) {
+    return value.map(stripDangerousKeys);
+  }
+  if (value && typeof value === 'object') {
+    const clean = {};
+    for (const [k, v] of Object.entries(value)) {
+      if (DANGEROUS_JSON_KEYS.has(k)) continue;
+      clean[k] = stripDangerousKeys(v);
+    }
+    return clean;
+  }
+  return value;
+}
+
+function safeDecodeParam(raw) {
+  try {
+    const decoded = decodeURIComponent(raw).trim();
+    if (!decoded || decoded.length > 120) return null;
+    return decoded;
+  } catch {
+    return null;
+  }
+}
+
+function isLocalDevOrigin(origin) {
+  try {
+    const parsed = new URL(origin);
+    const host = parsed.hostname.toLowerCase();
+    if (parsed.protocol === 'capacitor:' || parsed.protocol === 'ionic:') return true;
+    if (host === 'localhost' || host === '127.0.0.1' || host === '::1') return true;
+    if (/^192\.168\.\d{1,3}\.\d{1,3}$/.test(host)) return true;
+    if (/^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host)) return true;
+    if (/^172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}$/.test(host)) return true;
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+function createSlidingWindowRateLimiter() {
+  const buckets = new Map();
+  let ops = 0;
+
+  return {
+    consume(key, maxHits, windowMs) {
+      const now = Date.now();
+      ops++;
+      if (ops % 200 === 0 && buckets.size > 500) {
+        for (const [k, arr] of buckets.entries()) {
+          if (arr.length === 0 || arr[arr.length - 1] < now - windowMs) {
+            buckets.delete(k);
+          }
+        }
+      }
+      const cutoff = now - windowMs;
+      const existing = (buckets.get(key) || []).filter((ts) => ts > cutoff);
+      if (existing.length >= maxHits) {
+        const retryAfterSec = Math.max(1, Math.ceil((existing[0] + windowMs - now) / 1000));
+        buckets.set(key, existing);
+        return { allowed: false, retryAfterSec };
+      }
+      existing.push(now);
+      buckets.set(key, existing);
+      return { allowed: true, retryAfterSec: 0 };
+    },
+  };
+}
+
+function getClientIp(req) {
+  const xff = req.headers['x-forwarded-for'];
+  if (typeof xff === 'string' && xff.trim()) {
+    return xff.split(',')[0].trim().slice(0, 64);
+  }
+  return String(req.socket?.remoteAddress || 'unknown').slice(0, 64);
+}
 
 function sendJson(res, statusCode, data, extraHeaders = {}) {
   const payload = JSON.stringify(data);
@@ -89,6 +192,8 @@ function sendJson(res, statusCode, data, extraHeaders = {}) {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
   res.setHeader('Pragma', 'no-cache');
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   for (const [k, v] of Object.entries(extraHeaders)) {
     if (v !== undefined) {
       res.setHeader(k, v);
@@ -123,7 +228,7 @@ function readJsonBody(req) {
         return;
       }
       try {
-        resolve(JSON.parse(raw));
+        resolve(stripDangerousKeys(JSON.parse(raw)));
       } catch {
         reject(Object.assign(new Error('JSON inválido no corpo da requisição.'), { statusCode: 400 }));
       }
@@ -161,8 +266,30 @@ function isHttpsRequest(req) {
  */
 export function createDestravaApi(options = {}) {
   const db = options.db ?? new DestravaDatabase(options.dbPath);
+  const isProd = process.env.NODE_ENV === 'production';
   const exposeDevResetToken =
-    options.exposeDevResetToken ?? process.env.NODE_ENV !== 'production';
+    options.exposeDevResetToken ?? (!isProd && process.env.DESTRAVAFIT_HIDE_DEV_TOKEN !== 'true');
+  const rateLimiter = createSlidingWindowRateLimiter();
+  const rateLimitEnabled = options.rateLimit !== false;
+  const loginMaxAttempts = options.loginMaxAttempts ?? 15;
+  const registerMaxAttempts = options.registerMaxAttempts ?? 10;
+  const resetMaxAttempts = options.resetMaxAttempts ?? 8;
+  const rateWindowMs = options.rateWindowMs ?? 15 * 60 * 1000;
+
+  function enforceRateLimit(res, key, maxHits) {
+    if (!rateLimitEnabled) return true;
+    const check = rateLimiter.consume(key, maxHits, rateWindowMs);
+    if (!check.allowed) {
+      sendJson(
+        res,
+        429,
+        { error: 'Muitas tentativas em sequência. Aguarde alguns minutos e tente novamente.' },
+        { 'Retry-After': String(check.retryAfterSec) },
+      );
+      return false;
+    }
+    return true;
+  }
 
   function resolveAuth(req) {
     const { accessToken, refreshToken } = extractTokens(req);
@@ -196,6 +323,28 @@ export function createDestravaApi(options = {}) {
     return null;
   }
 
+  function isOriginAllowed(req, origin) {
+    if (!origin) return true;
+    const reqHost = req.headers.host || 'localhost';
+    const sameOriginHttp = `http://${reqHost}`;
+    const sameOriginHttps = `https://${reqHost}`;
+    if (origin === sameOriginHttp || origin === sameOriginHttps) {
+      return true;
+    }
+    const allowedOriginsRaw = (
+      options.corsAllowedOrigins ?? process.env.CORS_ALLOWED_ORIGINS ?? ''
+    ).trim();
+    if (allowedOriginsRaw) {
+      const allowedList = allowedOriginsRaw
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      return allowedList.includes(origin);
+    }
+    // Sem CORS_ALLOWED_ORIGINS explícito: libera apenas origens locais/LAN fora de produção
+    return !isProd && isLocalDevOrigin(origin);
+  }
+
   async function middleware(req, res, next) {
     const fullUrl = new URL(req.url || '/', 'http://localhost');
     const pathname = fullUrl.pathname;
@@ -209,13 +358,11 @@ export function createDestravaApi(options = {}) {
       return;
     }
 
-    // CORS controlado: quando CORS_ALLOWED_ORIGINS está definida em produção, só libera origens autorizadas
+    const method = (req.method || 'GET').toUpperCase();
     const origin = req.headers.origin;
-    const allowedOriginsRaw = (process.env.CORS_ALLOWED_ORIGINS || '').trim();
-    const allowedOrigins = allowedOriginsRaw
-      ? allowedOriginsRaw.split(',').map((s) => s.trim()).filter(Boolean)
-      : null;
-    if (origin && (!allowedOrigins || allowedOrigins.includes(origin))) {
+    const originAllowed = isOriginAllowed(req, origin);
+
+    if (origin && originAllowed) {
       res.setHeader('Access-Control-Allow-Origin', origin);
       res.setHeader('Vary', 'Origin');
       res.setHeader('Access-Control-Allow-Credentials', 'true');
@@ -223,15 +370,19 @@ export function createDestravaApi(options = {}) {
       res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
     }
 
-    if (req.method === 'OPTIONS') {
-      res.statusCode = 204;
+    if (method === 'OPTIONS') {
+      res.statusCode = originAllowed ? 204 : 403;
       res.end();
       return;
     }
 
-    try {
-      const method = (req.method || 'GET').toUpperCase();
+    // Proteção ativa contra CSRF em operações de escrita cross-origin não autorizadas
+    if (origin && !originAllowed && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+      sendJson(res, 403, { error: 'Origem da requisição não autorizada.' });
+      return;
+    }
 
+    try {
       if (pathname === '/api/health' && method === 'GET') {
         sendJson(res, 200, { ok: true, backend: 'sqlite', timestamp: new Date().toISOString() });
         return;
@@ -242,6 +393,8 @@ export function createDestravaApi(options = {}) {
       // =====================================================================
 
       if (pathname === '/api/auth/register' && method === 'POST') {
+        const ip = getClientIp(req);
+        if (!enforceRateLimit(res, `reg:${ip}`, registerMaxAttempts)) return;
         const rawBody = await readJsonBody(req);
         const parsed = RegisterBodySchema.safeParse(rawBody);
         if (!parsed.success) {
@@ -289,6 +442,7 @@ export function createDestravaApi(options = {}) {
       }
 
       if (pathname === '/api/auth/login' && method === 'POST') {
+        const ip = getClientIp(req);
         const rawBody = await readJsonBody(req);
         const parsed = LoginBodySchema.safeParse(rawBody);
         if (!parsed.success) {
@@ -300,6 +454,8 @@ export function createDestravaApi(options = {}) {
           sendJson(res, 400, { error: 'Informe um e-mail válido.' });
           return;
         }
+        const cleanEmailKey = normalizeEmail(email);
+        if (!enforceRateLimit(res, `login:${ip}:${cleanEmailKey}`, loginMaxAttempts)) return;
 
         const user = db.authenticateUser(email, password);
         if (!user) {
@@ -331,6 +487,8 @@ export function createDestravaApi(options = {}) {
       }
 
       if (pathname === '/api/auth/refresh' && method === 'POST') {
+        const ip = getClientIp(req);
+        if (!enforceRateLimit(res, `refresh:${ip}`, 60)) return;
         const rawBody = await readJsonBody(req);
         const { refreshToken } = extractTokens(req, rawBody?.refreshToken);
         if (!refreshToken) {
@@ -403,6 +561,8 @@ export function createDestravaApi(options = {}) {
       }
 
       if (pathname === '/api/auth/forgot-password' && method === 'POST') {
+        const ip = getClientIp(req);
+        if (!enforceRateLimit(res, `forgot:${ip}`, resetMaxAttempts)) return;
         const rawBody = await readJsonBody(req);
         const parsed = ForgotPasswordBodySchema.safeParse(rawBody);
         if (!parsed.success || !isValidEmail(parsed.data.email)) {
@@ -430,6 +590,8 @@ export function createDestravaApi(options = {}) {
       }
 
       if (pathname === '/api/auth/reset-password' && method === 'POST') {
+        const ip = getClientIp(req);
+        if (!enforceRateLimit(res, `reset:${ip}`, resetMaxAttempts)) return;
         const rawBody = await readJsonBody(req);
         const parsed = ResetPasswordBodySchema.safeParse(rawBody);
         if (!parsed.success) {
@@ -471,6 +633,7 @@ export function createDestravaApi(options = {}) {
       const userId = auth.user.id;
 
       if (pathname === '/api/auth/change-password' && method === 'POST') {
+        if (!enforceRateLimit(res, `chpwd:${userId}`, resetMaxAttempts)) return;
         const rawBody = await readJsonBody(req);
         const parsed = ChangePasswordBodySchema.safeParse(rawBody);
         if (!parsed.success) {
@@ -504,7 +667,12 @@ export function createDestravaApi(options = {}) {
 
       if (pathname === '/api/me/profile' && method === 'PATCH') {
         const rawBody = await readJsonBody(req);
-        const updated = db.updateUserProfile(userId, rawBody ?? {});
+        const parsed = ProfilePatchSchema.safeParse(rawBody ?? {});
+        if (!parsed.success) {
+          sendJson(res, 400, { error: 'Dados de perfil inválidos.' }, authHeaders);
+          return;
+        }
+        const updated = db.updateUserProfile(userId, parsed.data);
         if (!updated) {
           sendJson(res, 404, { error: 'Perfil não encontrado.' }, authHeaders);
           return;
@@ -515,15 +683,15 @@ export function createDestravaApi(options = {}) {
 
       if (pathname === '/api/me/plan' && method === 'PUT') {
         const rawBody = await readJsonBody(req);
-        if (!rawBody?.plan || typeof rawBody.plan !== 'object' || !rawBody.plan.id) {
+        if (!rawBody?.plan || typeof rawBody.plan !== 'object' || typeof rawBody.plan.id !== 'string' || !rawBody.plan.id.trim()) {
           sendJson(res, 400, { error: 'Objeto do plano inválido.' }, authHeaders);
           return;
         }
         const historyEntry = db.savePlanForUser(
           userId,
           rawBody.plan,
-          typeof rawBody.changeType === 'string' ? rawBody.changeType : 'created',
-          typeof rawBody.summary === 'string' ? rawBody.summary : '',
+          typeof rawBody.changeType === 'string' ? rawBody.changeType.slice(0, 32) : 'created',
+          typeof rawBody.summary === 'string' ? rawBody.summary.slice(0, 240) : '',
         );
         sendJson(res, 200, { ok: true, historyEntry }, authHeaders);
         return;
@@ -537,8 +705,8 @@ export function createDestravaApi(options = {}) {
 
       if (pathname === '/api/me/workouts' && method === 'PUT') {
         const rawBody = await readJsonBody(req);
-        if (!Array.isArray(rawBody?.workouts)) {
-          sendJson(res, 400, { error: 'Lista de fichas inválida.' }, authHeaders);
+        if (!Array.isArray(rawBody?.workouts) || rawBody.workouts.length > 60) {
+          sendJson(res, 400, { error: 'Lista de fichas inválida ou acima do limite permitido (60).' }, authHeaders);
           return;
         }
         const valid = [];
@@ -561,7 +729,11 @@ export function createDestravaApi(options = {}) {
 
       const workoutMatch = pathname.match(/^\/api\/me\/workouts\/([^/]+)$/);
       if (workoutMatch) {
-        const workoutId = decodeURIComponent(workoutMatch[1]);
+        const workoutId = safeDecodeParam(workoutMatch[1]);
+        if (!workoutId) {
+          sendJson(res, 400, { error: 'Identificador de ficha inválido.' }, authHeaders);
+          return;
+        }
         if (method === 'GET') {
           const resGet = db.getWorkoutForUser(userId, workoutId);
           if (resGet.status === 403) {
@@ -603,7 +775,7 @@ export function createDestravaApi(options = {}) {
 
       if (pathname === '/api/me/active-session' && method === 'PUT') {
         const rawBody = await readJsonBody(req);
-        if (!rawBody?.session || typeof rawBody.session !== 'object') {
+        if (!rawBody?.session || typeof rawBody.session !== 'object' || typeof rawBody.session.workoutId !== 'string') {
           sendJson(res, 400, { error: 'Sessão ativa inválida.' }, authHeaders);
           return;
         }
@@ -636,7 +808,11 @@ export function createDestravaApi(options = {}) {
 
       const favMatch = pathname.match(/^\/api\/me\/favorites\/([^/]+)$/);
       if (favMatch) {
-        const exerciseId = decodeURIComponent(favMatch[1]);
+        const exerciseId = safeDecodeParam(favMatch[1]);
+        if (!exerciseId) {
+          sendJson(res, 400, { error: 'Identificador de exercício inválido.' }, authHeaders);
+          return;
+        }
         if (method === 'PUT') {
           db.setFavorite(userId, exerciseId, true);
           sendJson(res, 200, { ok: true }, authHeaders);
@@ -651,7 +827,11 @@ export function createDestravaApi(options = {}) {
 
       const weightMatch = pathname.match(/^\/api\/me\/weights\/([^/]+)$/);
       if (weightMatch) {
-        const exerciseId = decodeURIComponent(weightMatch[1]);
+        const exerciseId = safeDecodeParam(weightMatch[1]);
+        if (!exerciseId) {
+          sendJson(res, 400, { error: 'Identificador de exercício inválido.' }, authHeaders);
+          return;
+        }
         if (method === 'PUT') {
           const rawBody = await readJsonBody(req);
           db.setExerciseWeight(userId, exerciseId, rawBody?.weightLabel ?? '');
@@ -667,7 +847,17 @@ export function createDestravaApi(options = {}) {
 
       if (pathname === '/api/me/migrate-legacy' && method === 'POST') {
         const rawBody = await readJsonBody(req);
-        const result = db.migrateLegacyDataForUser(userId, rawBody ?? {});
+        const safePayload = {
+          userWorkouts: Array.isArray(rawBody?.userWorkouts) ? rawBody.userWorkouts.slice(0, 60) : [],
+          workoutHistory: Array.isArray(rawBody?.workoutHistory) ? rawBody.workoutHistory.slice(0, 200) : [],
+          favoriteExerciseIds: Array.isArray(rawBody?.favoriteExerciseIds) ? rawBody.favoriteExerciseIds.slice(0, 200) : [],
+          exerciseWeights:
+            rawBody?.exerciseWeights && typeof rawBody.exerciseWeights === 'object'
+              ? Object.fromEntries(Object.entries(rawBody.exerciseWeights).slice(0, 200))
+              : {},
+          savedPlan: rawBody?.savedPlan && typeof rawBody.savedPlan === 'object' ? rawBody.savedPlan : null,
+        };
+        const result = db.migrateLegacyDataForUser(userId, safePayload);
         sendJson(res, 200, result, authHeaders);
         return;
       }

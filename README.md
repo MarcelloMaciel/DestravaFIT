@@ -13,8 +13,8 @@ O **DestravaFIT** foi projetado para eliminar a fricção de quem está começan
 | :--- | :--- |
 | **Exercícios no catálogo** | **90 exercícios** (4 categorias PUSH/PULL/LEGS/CORE, 18 músculos e 4 equipamentos) |
 | **Mídias otimizadas em loop** | **90 vídeos MP4 H.264** + **90 thumbnails WebP** |
-| **Migrations SQL (Supabase)** | **6 arquivos** em `supabase/migrations/` |
-| **Suítes de teste (Vitest)** | **8 suítes automatizadas** em `src/test/` |
+| **Migrations SQL (Supabase)** | **7 arquivos** em `supabase/migrations/` |
+| **Suítes de teste (Vitest)** | **9 suítes automatizadas** em `src/test/` |
 | **Plataformas suportadas** | Web Mobile-First + PWA (iOS/Android) + App iOS nativo (Capacitor 7) |
 <!-- AUTO-METRICS:END -->
 
@@ -232,6 +232,7 @@ DestravaFIT/
 │   │   │   └── supabaseClient.ts  # Cliente Supabase lazy e resolução de URL CDN
 │   │   └── utils/
 │   │       ├── audioBeep.ts  # Alerta sonoro leve via Web Audio API no fim do descanso
+│   │       ├── sanitize.ts  # Sanitização defensiva de SVG e proteção contra Prototype Pollution em backups JSON
 │   │       └── textNormalize.ts  # Normalização sem acentos e distância de edição (busca fuzzy)
 │   ├── styles/  # Design System responsivo Desktop/iOS, animações sutis e tokens de contraste
 │   │   └── index.css  # Tokens Tailwind CSS v4, tipografia fluida, animações sutis e safe-areas iOS
@@ -243,6 +244,7 @@ DestravaFIT/
 │   │   ├── exerciseSearch.test.ts  # Testes de busca popular, fuzzy, categorias e músculos específicos
 │   │   ├── planGenerator.test.ts  # Testes dos 90 exercícios, planos por foco, substitutos e backup
 │   │   ├── responsiveLayout.test.tsx  # Testes responsivos (Desktop grande, notebook, iPhone pequeno/grande, Mobile Drawer, Safari/iOS e resize)
+│   │   ├── securityAudit.test.ts  # Suíte de segurança: XSS, Prototype Pollution, CORS/CSRF, Rate Limiting, SQLi, Mass Assignment e IDOR
 │   │   ├── setup.ts  # Setup Vitest + jsdom e mocks de mídia
 │   │   └── workoutStore.test.ts  # Testes de fichas, checklist, cache por usuário e cronômetro em background
 │   ├── main.tsx  # Entrada React + registro do Service Worker PWA
@@ -254,7 +256,8 @@ DestravaFIT/
 │   │   ├── 003_expand_40_exercises.sql  # Expansão SQL (+40 exercícios, total 60)
 │   │   ├── 004_categories_and_30_exercises.sql  # Categorias PUSH/PULL/LEGS/CORE, músculos específicos e +30 exercícios (total 90)
 │   │   ├── 005_user_accounts_and_rls.sql  # Contas individuais, perfis, planos, históricos, favoritos, cargas e RLS forçada (`auth.uid()`)
-│   │   └── 006_user_workouts_production_fix.sql  # Tabela `user_workouts` com IDs textuais `(user_id, id)` e RLS forçada para produção
+│   │   ├── 006_user_workouts_production_fix.sql  # Tabela `user_workouts` com IDs textuais `(user_id, id)` e RLS forçada para produção
+│   │   └── 007_security_hardening_rls.sql  # Hardening SQL: `search_path` fixo, `REVOKE anon` (menor privilégio) e PK composta `(user_id, id)` em `workout_history`
 │   └── PRODUCTION_INSTALL.sql  # Script SQL único e idempotente para configurar todas as tabelas e RLS no Supabase Cloud
 ├── .env.example  # Modelo de variáveis de ambiente (Supabase Auth/RLS, API própria e segredo do servidor)
 ├── .gitignore  # Arquivos e pastas ignorados no controle de versão (inclui data/ e .env)
