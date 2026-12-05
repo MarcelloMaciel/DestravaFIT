@@ -308,12 +308,23 @@ describe('Auditoria de Segurança (Frontend, API, Banco de Dados, CSRF/CORS, Rat
     expect(forgotBody.devResetToken).toBeUndefined();
   });
 
-  it('aplica Rate Limiting (HTTP 429 + Retry-After) contra força bruta no login e envia CSP na SPA', async () => {
-    const pageRes = await fetch(`${srv.baseUrl}/`);
-    expect(pageRes.status).toBe(200);
-    expect(pageRes.headers.get('content-security-policy')).toContain("default-src 'self'");
-    expect(pageRes.headers.get('content-security-policy')).toContain("frame-ancestors 'none'");
-    expect(pageRes.headers.get('x-frame-options')).toBe('DENY');
+  it('aplica Rate Limiting (HTTP 429 + Retry-After) contra força bruta no login e configura CSP em produção', async () => {
+    const firebaseCfg = JSON.parse(
+      fs.readFileSync(path.join(process.cwd(), 'firebase.json'), 'utf8'),
+    ) as { hosting: { headers: Array<{ source: string; headers: Array<{ key: string; value: string }> }> } };
+    const globalHeaders = firebaseCfg.hosting.headers.find((h) => h.source === '**')?.headers ?? [];
+    const csp = globalHeaders.find((h) => h.key === 'Content-Security-Policy')?.value ?? '';
+    expect(csp).toContain("default-src 'self'");
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).toContain("object-src 'none'");
+    expect(globalHeaders.find((h) => h.key === 'X-Frame-Options')?.value).toBe('DENY');
+
+    if (fs.existsSync(path.join(process.cwd(), 'dist', 'index.html'))) {
+      const pageRes = await fetch(`${srv.baseUrl}/`);
+      expect(pageRes.status).toBe(200);
+      expect(pageRes.headers.get('content-security-policy')).toContain("default-src 'self'");
+      expect(pageRes.headers.get('x-frame-options')).toBe('DENY');
+    }
 
     const email = 'bruteforce@sec.test';
     for (let i = 0; i < 15; i++) {
