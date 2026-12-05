@@ -111,7 +111,14 @@ export default defineConfig({
         // eles são cacheados sob demanda com suporte a HTTP 206 Range Requests.
         globIgnores: ['**/media/videos/**'],
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [
+          /^\/api\//,
+          /^\/media\//,
+          /^\/icons\//,
+          /^\/sw\.js$/,
+          /^\/workbox-/,
+          /^\/manifest\.webmanifest$/,
+        ],
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.pathname.startsWith('/api/'),
