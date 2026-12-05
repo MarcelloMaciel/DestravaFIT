@@ -1,6 +1,6 @@
 <div align="center">
 
-# 💪 DestravaFIT
+<img src="docs/assets/header.svg" alt="DestravaFIT" width="100%">
 
 **Facilitador visual de treinos para iniciantes: vídeo curto, instruções escaneáveis e plano de treino com contas isoladas por usuário.**
 
@@ -102,6 +102,8 @@ DestravaFIT/
 │       ├── deploy-firebase.yml  # Deploy automático em produção no Firebase Hosting com build conectado ao Supabase
 │       └── ios-capacitor-build.yml  # Workflow macOS para compilar projeto Capacitor no Xcode
 ├── docs/  # Documentação técnica e guias de publicação
+│   ├── assets/
+│   │   └── header.svg
 │   ├── ARQUITETURA_E_MIDIA.md  # Detalhes da arquitetura, CDN, FFmpeg e APIs fitness
 │   └── GUIA_IOS_CAPACITOR_XCODE.md  # Guia passo a passo PWA iPhone + Capacitor + Xcode + App Store
 ├── ios/  # Projeto nativo iOS gerado pelo Capacitor
